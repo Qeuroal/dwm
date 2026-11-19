@@ -207,8 +207,13 @@ diff --git a/config.def.h b/config.def.h
  };
  
  /* button definitions */
-@@ -185 +237,9 @@
+@@ -185 +237,14 @@
 -	{ NULL,   NULL,     NULL,  NULL,  NULL, 0,         0 },
++	/* Match common menus before the application-specific fallbacks. */
++	{ NULL, NULL, NULL, NULL, "_NET_WM_WINDOW_TYPE_POPUP_MENU", 0, 0 },
++	{ NULL, NULL, NULL, NULL, "_NET_WM_WINDOW_TYPE_DROPDOWN_MENU", 0, 0 },
++	/* Frameless utility popups attached to modal dialogs. */
++	{ NULL, NULL, NULL, NULL, "_NET_WM_WINDOW_TYPE_UTILITY", 2, 0 },
 +	{ "wps", "wps", NULL, "_NET_WM_STATE_SKIP_TASKBAR", NULL, 0, 0 },
 +	{ "et", "et", NULL, "_NET_WM_STATE_SKIP_TASKBAR", NULL, 0, 0 },
 +	{ "wpp", "wpp", NULL, NULL, "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE", 0, 0 },
