@@ -90,6 +90,7 @@ dwm 使用编译期配置。修改生成的 `config.h` 后需重新编译；需�
 | `~/.config/dunst` | `kit/profiles/dunst/` |
 | `~/.config/gtk-3.0` | `kit/profiles/gtk-3.0/` |
 | `~/.config/gtk-4.0` | `kit/profiles/gtk-4.0/` |
+| `~/.config/flameshot/flameshot.ini` | `kit/profiles/flameshot/flameshot.ini`（已有普通文件先备份为 `flameshot.ini.bak`） |
 | `~/.xprofile` | `dotfiles/.xprofile`（文件存在时） |
 
 将壁纸放到 `~/.dwm/pictures/`。显示器布局脚本和亮度脚本中的输出接口、背光设备名需按硬件调整，可用 `xrandr` 和 `brightnessctl --list` 查询。
@@ -167,6 +168,7 @@ pactl get-sink-mute @DEFAULT_SINK@
 - `arandr`：图形化配置显示器布局。
 - `xorg-xprop`、`xorg-xev`：查询窗口属性和按键事件。
 - `maim`、`ksnip`：截图及标注。
+- `flameshot`：用 `sudo pacman -S --needed flameshot` 安装。应用自定义补丁并重启 dwm 后，按 `Super+Ctrl+Shift+S` 框选截图；选区内按 `Ctrl+C` 复制，按 `Ctrl+S` 保存。
 - `xclip`：剪贴板操作。
 - `slock`：锁屏。
 - `screenkey`：显示按键，供 `kit/tools/sck-tog.sh` 使用。
