@@ -381,3 +381,53 @@ diff --git a/dwm.c b/dwm.c
  		if (wmh->flags & InputHint)
  			c->neverfocus = !wmh->input;
  		else
+diff --git a/vanitygaps.c b/vanitygaps.c
+--- a/vanitygaps.c
++++ b/vanitygaps.c
+@@ -473,12 +473,15 @@
+ void
+ fibonacci(Monitor *m, int s)
+ {
+ 	unsigned int i, n;
+ 	int nx, ny, nw, nh;
+ 	int oh, ov, ih, iv;
++	int vertical = !s && m->mh > m->mw;
++	int width = vertical ? m->wh : m->ww;
++	int height = vertical ? m->ww : m->wh;
+ 	int nv, hrest = 0, wrest = 0, r = 1;
+ 	Client *c;
+ 
+ 	getgaps(m, &oh, &ov, &ih, &iv, &n);
+ 	if (n == 0)
+ 		return;
+@@ -486,4 +489,13 @@
+-	nx = m->wx + ov;
+-	ny = m->wy + oh;
+-	nw = m->ww - 2*ov;
+-	nh = m->wh - 2*oh;
++	/* Swap the layout dimensions and gaps before rotating on portrait monitors. */
++	if (vertical) {
++		nv = oh;
++		oh = ov;
++		ov = nv;
++		nv = ih;
++		ih = iv;
++		iv = nv;
++	}
++	nx = ov;
++	ny = oh;
++	nw = width - 2*ov;
++	nh = height - 2*oh;
+@@ -546 +558 @@
+-					nw = (m->ww - iv - 2*ov) - (m->ww - iv - 2*ov) * (1 - m->mfact);
++					nw = (width - iv - 2*ov) - (width - iv - 2*ov) * (1 - m->mfact);
+@@ -549 +561 @@
+-				ny = m->wy + oh;
++				ny = oh;
+@@ -552 +564 @@
+-				nw = m->ww - nw - iv - 2*ov;
++				nw = width - nw - iv - 2*ov;
+@@ -556 +568,2 @@
+-		resize(c, nx, ny, nw - (2*c->bw), nh - (2*c->bw), False);
++		resize(c, m->wx + (vertical ? m->ww - ny - nh : nx), m->wy + (vertical ? nx : ny),
++		       (vertical ? nh : nw) - 2*c->bw, (vertical ? nw : nh) - 2*c->bw, False);
