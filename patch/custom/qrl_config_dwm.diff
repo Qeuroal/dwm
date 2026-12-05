@@ -249,7 +249,10 @@ diff --git a/dwm.c b/dwm.c
  enum { NetSupported, NetWMName, NetWMState, NetWMCheck,
         NetSystemTray, NetSystemTrayOP, NetSystemTrayOrientation, NetSystemTrayOrientationHorz,
         NetWMFullscreen, NetActiveWindow, NetWMWindowType,
-@@ -347,0 +348,31 @@
+@@ -345,6 +345,37 @@
+ struct NumTags { char limitexceeded[LENGTH(tags) > 31 ? -1 : 1]; };
+ 
+ /* function implementations */
 +static void
 +applyfloatsizerules(Client *c, int transient)
 +{
@@ -281,8 +284,17 @@ diff --git a/dwm.c b/dwm.c
 +		XFree(ch.res_name);
 +}
 +
-@@ -376,0 +408,1 @@
+ void
+ applyrules(Client *c)
+ {
+@@ -374,6 +405,7 @@
+ 				c->mon = m;
+ 		}
+ 	}
 +	applyfloatsizerules(c, 0);
+ 	if (ch.res_class)
+ 		XFree(ch.res_class);
+ 	if (ch.res_name)
 @@ -895,7 +927,7 @@
  
  	if ((w = m->ww - tw - stw - x) > bh) {
