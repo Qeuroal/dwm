@@ -1,13 +1,14 @@
 diff --git a/config.def.h b/config.def.h
 --- a/config.def.h
 +++ b/config.def.h
-@@ -171,3 +171,17 @@
+@@ -171,3 +171,18 @@
  	{ ClkTagBar,            MODKEY,         Button3,        toggletag,      {0} },
  };
  
 +/* Unmanaged windows: exact matches; NULL ignores a string field.
 + * state/type are optional _NET_WM_STATE/_NET_WM_WINDOW_TYPE atom names.
 + * transient = 1 requires an existing managed parent; 0 accepts either kind.
++ * transient = 2 requires a frameless non-modal popup with a managed modal parent.
 + * noinput = 1 requires WM_HINTS InputHint with input set to False.
 + * An all-NULL/zero entry is disabled.
 + */
@@ -22,7 +23,7 @@ diff --git a/config.def.h b/config.def.h
 diff --git a/dwm.c b/dwm.c
 --- a/dwm.c
 +++ b/dwm.c
-@@ -1236,12 +1236,95 @@
+@@ -1236,12 +1236,100 @@
  	}
  }
  
@@ -90,6 +91,11 @@ diff --git a/dwm.c b/dwm.c
 +		}
 +		if (unmanagedrules[i].transient
 +		&& (!XGetTransientForHint(dpy, w, &parent) || !wintoclient(parent)))
++			continue;
++		if (unmanagedrules[i].transient == 2
++		&& (!haswindowatom(w, netatom[NetWMWindowType], "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE")
++		|| haswindowatom(w, netatom[NetWMState], "_NET_WM_STATE_MODAL")
++		|| !haswindowatom(parent, netatom[NetWMState], "_NET_WM_STATE_MODAL")))
 +			continue;
 +		match = 1;
 +		break;

@@ -140,7 +140,7 @@ diff --git a/config.def.h b/config.def.h
 +static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_white1, "-sb", col_red2, "-sf", col_white1, NULL };
 +static const char *termcmd[]  = { "ghostty", NULL };
  static const char scratchpadname[] = "scratchpad";
-@@ -95,7 +142,12 @@
+@@ -95,7 +142,13 @@
 -static const char *scratchpadcmd[] = { "st", "-t", scratchpadname, "-g", "120x34", NULL };
 +static const char *scratchpadcmd[] = { "ghostty", "--title=scratchpad", NULL };
  
@@ -151,10 +151,11 @@ diff --git a/config.def.h b/config.def.h
 +	{ 0, XF86XK_AudioMute, spawn, SHCMD("bash ~/.dwm/kit/audio/vol-toggle.sh") },
 +	{ 0, XF86XK_MonBrightnessUp, spawn, SHCMD("bash ~/.dwm/kit/brightness/brightness-up.sh") },
 +	{ 0, XF86XK_MonBrightnessDown, spawn, SHCMD("bash ~/.dwm/kit/brightness/brightness-down.sh") },
++	{ MODKEY|ControlMask|ShiftMask, XK_s,      spawn,          SHCMD("flameshot gui") },
  	{ MODKEY,                       XK_p,      spawn,          {.v = dmenucmd } },
  	{ MODKEY|ShiftMask,             XK_Return, spawn,          {.v = termcmd } },
  	{ MODKEY,                       XK_grave,  togglescratch,  {.v = scratchpadcmd } },
-@@ -112,21 +164,21 @@
+@@ -112,21 +165,21 @@
  	{ MODKEY|ShiftMask,             XK_l,      setcfact,       {.f = -0.25} },
  	{ MODKEY|ShiftMask,             XK_o,      setcfact,       {.f =  0.00} },
  	{ MODKEY,                       XK_Return, zoom,           {0} },
@@ -192,13 +193,13 @@ diff --git a/config.def.h b/config.def.h
 +	// { MODKEY|Mod4Mask|ShiftMask,    XK_0,      defaultgaps,    {0} },
  	{ MODKEY,                       XK_Tab,    view,           {0} },
  	{ MODKEY|ShiftMask,             XK_c,      killclient,     {0} },
-@@ -133 +185 @@
+@@ -133 +186 @@
 -	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[0]} },
 +	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[2]} },
-@@ -135 +187 @@
+@@ -135 +188 @@
 -	{ MODKEY,                       XK_m,      setlayout,      {.v = &layouts[2]} },
 +	{ MODKEY,                       XK_m,      setlayout,      {.v = &layouts[0]} },
-@@ -151,7 +203,7 @@
+@@ -151,7 +204,7 @@
  	TAGKEYS(                        XK_7,                      6)
  	TAGKEYS(                        XK_8,                      7)
  	TAGKEYS(                        XK_9,                      8)
@@ -207,8 +208,13 @@ diff --git a/config.def.h b/config.def.h
  };
  
  /* button definitions */
-@@ -185 +237,9 @@
+@@ -185 +238,14 @@
 -	{ NULL,   NULL,     NULL,  NULL,  NULL, 0,         0 },
++	/* Match common menus before the application-specific fallbacks. */
++	{ NULL, NULL, NULL, NULL, "_NET_WM_WINDOW_TYPE_POPUP_MENU", 0, 0 },
++	{ NULL, NULL, NULL, NULL, "_NET_WM_WINDOW_TYPE_DROPDOWN_MENU", 0, 0 },
++	/* Frameless utility popups attached to modal dialogs. */
++	{ NULL, NULL, NULL, NULL, "_NET_WM_WINDOW_TYPE_UTILITY", 2, 0 },
 +	{ "wps", "wps", NULL, "_NET_WM_STATE_SKIP_TASKBAR", NULL, 0, 0 },
 +	{ "et", "et", NULL, "_NET_WM_STATE_SKIP_TASKBAR", NULL, 0, 0 },
 +	{ "wpp", "wpp", NULL, NULL, "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE", 0, 0 },
@@ -243,7 +249,10 @@ diff --git a/dwm.c b/dwm.c
  enum { NetSupported, NetWMName, NetWMState, NetWMCheck,
         NetSystemTray, NetSystemTrayOP, NetSystemTrayOrientation, NetSystemTrayOrientationHorz,
         NetWMFullscreen, NetActiveWindow, NetWMWindowType,
-@@ -347,0 +348,31 @@
+@@ -345,6 +345,37 @@
+ struct NumTags { char limitexceeded[LENGTH(tags) > 31 ? -1 : 1]; };
+ 
+ /* function implementations */
 +static void
 +applyfloatsizerules(Client *c, int transient)
 +{
@@ -275,8 +284,17 @@ diff --git a/dwm.c b/dwm.c
 +		XFree(ch.res_name);
 +}
 +
-@@ -376,0 +408,1 @@
+ void
+ applyrules(Client *c)
+ {
+@@ -374,6 +405,7 @@
+ 				c->mon = m;
+ 		}
+ 	}
 +	applyfloatsizerules(c, 0);
+ 	if (ch.res_class)
+ 		XFree(ch.res_class);
+ 	if (ch.res_name)
 @@ -895,7 +927,7 @@
  
  	if ((w = m->ww - tw - stw - x) > bh) {
@@ -294,6 +312,9 @@ diff --git a/dwm.c b/dwm.c
  	} else {
  		c->mon = selmon;
  		applyrules(c);
+@@ -1353 +1386 @@
+-	c->bw = borderpx;
++	c->bw = strcmp(c->name, "flameshot-pin") == 0 ? 0 : borderpx;
 @@ -1365,8 +1398,15 @@
  	grabbuttons(c, 0);
  	if (!c->isfloating)
@@ -372,3 +393,53 @@ diff --git a/dwm.c b/dwm.c
  		if (wmh->flags & InputHint)
  			c->neverfocus = !wmh->input;
  		else
+diff --git a/vanitygaps.c b/vanitygaps.c
+--- a/vanitygaps.c
++++ b/vanitygaps.c
+@@ -473,12 +473,15 @@
+ void
+ fibonacci(Monitor *m, int s)
+ {
+ 	unsigned int i, n;
+ 	int nx, ny, nw, nh;
+ 	int oh, ov, ih, iv;
++	int vertical = !s && m->mh > m->mw;
++	int width = vertical ? m->wh : m->ww;
++	int height = vertical ? m->ww : m->wh;
+ 	int nv, hrest = 0, wrest = 0, r = 1;
+ 	Client *c;
+ 
+ 	getgaps(m, &oh, &ov, &ih, &iv, &n);
+ 	if (n == 0)
+ 		return;
+@@ -486,4 +489,13 @@
+-	nx = m->wx + ov;
+-	ny = m->wy + oh;
+-	nw = m->ww - 2*ov;
+-	nh = m->wh - 2*oh;
++	/* Swap the layout dimensions and gaps before rotating on portrait monitors. */
++	if (vertical) {
++		nv = oh;
++		oh = ov;
++		ov = nv;
++		nv = ih;
++		ih = iv;
++		iv = nv;
++	}
++	nx = ov;
++	ny = oh;
++	nw = width - 2*ov;
++	nh = height - 2*oh;
+@@ -546 +558 @@
+-					nw = (m->ww - iv - 2*ov) - (m->ww - iv - 2*ov) * (1 - m->mfact);
++					nw = (width - iv - 2*ov) - (width - iv - 2*ov) * (1 - m->mfact);
+@@ -549 +561 @@
+-				ny = m->wy + oh;
++				ny = oh;
+@@ -552 +564 @@
+-				nw = m->ww - nw - iv - 2*ov;
++				nw = width - nw - iv - 2*ov;
+@@ -556 +568,2 @@
+-		resize(c, nx, ny, nw - (2*c->bw), nh - (2*c->bw), False);
++		resize(c, m->wx + (vertical ? m->ww - ny - nh : nx), m->wy + (vertical ? nx : ny),
++		       (vertical ? nh : nw) - 2*c->bw, (vertical ? nw : nh) - 2*c->bw, False);
