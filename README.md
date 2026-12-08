@@ -95,6 +95,21 @@ dwm 使用编译期配置。修改生成的 `config.h` 后需重新编译；需�
 
 将壁纸放到 `~/.dwm/pictures/`。显示器布局脚本和亮度脚本中的输出接口、背光设备名需按硬件调整，可用 `xrandr` 和 `brightnessctl --list` 查询。
 
+登录时根据 `xrandr --query` 中已连接的输出数量选择屏幕布局，包含内置屏幕；已连接但尚未启用的输出也会计入：
+
+| 已连接屏幕数 | 布局脚本 |
+| --- | --- |
+| 1 | `~/.screenlayout/single.sh` |
+| 2 | `~/.screenlayout/dual.sh` |
+| 3 | `~/.screenlayout/triple.sh` |
+
+布局脚本需自行保存到上述路径。脚本不存在、检测失败或数量超出 1–3 时，会报告错误并保留当前布局。
+插拔屏幕后可手动重新检测；此处不启动后台热插拔监测程序：
+
+```sh
+sh ~/.dwm/kit/tools/apply-screen-layout.sh
+```
+
 picom 配置使用 `rules` 语法，需要支持该语法的 picom。
 圆角仅应用于有边框、受管理、非全屏的普通窗口；单窗口或单片布局去掉边框时没有圆角。
 通知由 dunst 显示，libnotify 仅提供发送工具。

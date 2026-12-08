@@ -11,5 +11,7 @@ dbus-update-activation-environment --systemd DISPLAY XAUTHORITY
 
 xrdb -merge ~/.dwm/kit/profiles/Xresources
 
-# screen
-[ -f ~/.screenlayout/dual.sh ] && . ~/.screenlayout/dual.sh
+# Select the saved layout for the number of connected displays.
+if [ -r "$HOME/.dwm/kit/tools/apply-screen-layout.sh" ]; then
+    /bin/sh "$HOME/.dwm/kit/tools/apply-screen-layout.sh"
+fi
