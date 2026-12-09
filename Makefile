@@ -114,6 +114,7 @@ productivity:
 	sudo pacman -S --needed flameshot
 	sudo pacman -S --needed zotero
 	sudo pacman -S --needed pandoc
+	sudo pacman -S --needed rsync
 	@set -e; if command -v yay >/dev/null 2>&1; then \
 		yay -S --needed clash-verge-rev-bin; \
 		yay -S --needed mailmaster-bin; \
