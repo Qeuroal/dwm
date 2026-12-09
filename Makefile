@@ -116,6 +116,7 @@ productivity:
 	sudo pacman -S --needed pandoc
 	sudo pacman -S --needed rsync
 	sudo pacman -S --needed netcat
+	sudo pacman -S --needed wget
 	@set -e; if command -v yay >/dev/null 2>&1; then \
 		yay -S --needed clash-verge-rev-bin; \
 		yay -S --needed mailmaster-bin; \
