@@ -29,9 +29,11 @@ make fonts
 | X11 与启动 | xorg-server、xorg-xinit、dmenu、ghostty |
 | 合成、壁纸和通知 | picom、feh、libnotify、dunst |
 | 状态栏与硬件控制 | xorg-xsetroot、acpi、bc、iproute2、alsa-utils、brightnessctl、xorg-xinput、xorg-xrandr |
+| 图形化配置显示器布局 | arandr |
 | 音量与蓝牙 | pipewire、pipewire-audio、pipewire-pulse、pipewire-alsa、wireplumber、libpulse、bluez、bluez-utils |
 | 网络和电源管理 | network-manager-applet、xfce4-power-manager |
 | 通用工具 | python-pip、usbutils、xclip |
+| 锁屏 | slock |
 
 `make deps` 只安装软件包，不启用服务或安装 dwm。
 
@@ -181,12 +183,7 @@ pactl get-sink-mute @DEFAULT_SINK@
 
 ## 可选工具
 
-- `arandr`：图形化配置显示器布局。
 - `xorg-xprop`、`xorg-xev`：查询窗口属性和按键事件。
-- `maim`、`ksnip`：截图及标注。
-- `flameshot`：用 `sudo pacman -S --needed flameshot` 安装。应用自定义补丁并重启 dwm 后，按 `Super+Ctrl+Shift+S` 框选截图；选区内按 `Ctrl+C` 复制，按 `Ctrl+S` 保存。
-- `xclip`：剪贴板操作。
-- `slock`：锁屏。
 - `screenkey`：显示按键，供 `kit/tools/sck-tog.sh` 使用。
 
 `mailsync` 是邮件同步脚本调用的外部命令；使用该功能时需另行提供，不使用时可关闭相应自启动项。
@@ -208,6 +205,8 @@ pactl get-sink-mute @DEFAULT_SINK@
 | 代理客户端 | `clash-verge-rev-bin` | AUR |
 | 网易邮箱大师 | `mailmaster-bin` | AUR |
 | WPS Office 中文版 | `wps-office-cn`、`wps-office-mui-zh-cn` | AUR |
+
+应用自定义补丁并重启 dwm 后, 按 `Super+Ctrl+Shift+S` 启动 Flameshot 框选截图. 选区内按 `Ctrl+C` 复制, 按 `Ctrl+S` 保存.
 
 ### NVIDIA 显卡驱动
 

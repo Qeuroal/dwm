@@ -102,10 +102,10 @@ deps: fonts
 	sudo pacman -S --needed \
 		gcc make patch git libx11 libxft libxinerama libxrender \
 		xorg-server xorg-xinit dmenu ghostty \
-		picom feh xorg-xsetroot xorg-xinput xorg-xrandr \
+		picom feh xorg-xsetroot xorg-xinput xorg-xrandr arandr \
 		acpi bc iproute2 alsa-utils libpulse bluez bluez-utils brightnessctl libnotify dunst \
 		network-manager-applet xfce4-power-manager \
-		python-pip usbutils xclip \
+		python-pip usbutils xclip slock \
 		pipewire pipewire-audio pipewire-pulse pipewire-alsa wireplumber
 
 productivity:
