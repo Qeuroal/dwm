@@ -6,14 +6,14 @@
 
 ### 安装依赖
 
-Arch Linux 下执行：
+在 Arch Linux 下先准备 `make`。运行 `make help` 查看安装顺序，然后执行：
 
 ```sh
 make deps
 ```
 
 该目标安装编译工具、X11、终端、菜单、桌面组件、字体和音频后端。
-`ttf-lxgw-wenkai-mono` 来自 archlinuxcn，需先启用该仓库。
+`make deps` 和 `make fonts` 通过 `yay` 从 AUR 安装霞鹜文楷。缺少 `yay` 时会提示并跳过该字体，继续安装官方仓库的软件包。
 
 只安装字体：
 
@@ -31,6 +31,7 @@ make fonts
 | 状态栏与硬件控制 | xorg-xsetroot、acpi、bc、iproute2、alsa-utils、brightnessctl、xorg-xinput、xorg-xrandr |
 | 音量与蓝牙 | pipewire、pipewire-audio、pipewire-pulse、pipewire-alsa、wireplumber、libpulse、bluez、bluez-utils |
 | 网络和电源管理 | network-manager-applet、xfce4-power-manager |
+| 通用工具 | python-pip、usbutils、xclip |
 
 `make deps` 只安装软件包，不启用服务或安装 dwm。
 
@@ -46,21 +47,21 @@ make update_deps
 ### 应用补丁并编译
 
 **先保存工作区改动及需要保留的未跟踪文件。**
-`make rebuild` 会执行 `git restore .` 和 `git clean -fd`。
+`make prepare` 会执行 `git restore .` 和 `git clean -fd`。
 
 ```sh
-make rebuild
-make
-sudo make install
+make setup
 ```
 
-`make rebuild` 按 `patch/`、`patch/after/`、`patch/custom/` 的顺序应用补丁，并建立桌面配置链接。
+`make setup` 依次执行 `make prepare`、`make clean` 和 `sudo make install`。
+
+`make prepare` 按 `patch/`、`patch/after/`、`patch/custom/` 的顺序应用补丁，并建立桌面配置链接。
 脚本还会检查 `~/.xinitrc`，未找到 `exec dwm` 时自动追加该启动行。
 安装路径在 [config.mk](config.mk) 中设置，默认是 `/usr/local`。
 
 ### 启动
 
-执行过 `make rebuild` 后，无需再次添加启动行。
+执行过 `make prepare` 后，无需再次添加启动行。
 未执行该命令时，才需手动将 `~/.xinitrc` 的窗口管理器启动行设为：
 
 ```sh
@@ -119,7 +120,7 @@ picom 配置使用 `rules` 语法，需要支持该语法的 picom。
 | 字体 | 安装方式或用途 |
 | --- | --- |
 | JetBrainsMonoNL Nerd Font | `ttf-jetbrains-mono-nerd`，用于 dwm、dmenu 和状态栏图标 |
-| LXGW WenKai Mono | `ttf-lxgw-wenkai-mono`，用于 Ghostty 中文回退 |
+| LXGW WenKai Mono | `ttf-lxgw-wenkai`，用于 Ghostty 中文回退 |
 | Noto Sans SC | 自行安装同名字体，或调整 dwm、dunst 中的字体配置 |
 | Microsoft YaHei | GTK 配置指定的字体；自行准备该字体，或替换为已安装的字体 |
 
@@ -189,3 +190,25 @@ pactl get-sink-mute @DEFAULT_SINK@
 - `screenkey`：显示按键，供 `kit/tools/sck-tog.sh` 使用。
 
 `mailsync` 是邮件同步脚本调用的外部命令；使用该功能时需另行提供，不使用时可关闭相应自启动项。
+
+### 桌面应用
+
+运行 `make productivity` 批量安装下列软件，包含 WPS 中文语言包。缺少 `yay` 时会提示并跳过表中的 AUR 软件包。
+
+按需选择软件包。官方仓库使用 `sudo pacman -S --needed 包名`，AUR 使用 `yay -S --needed 包名`。
+
+| 用途 | 软件包 | 来源 |
+| --- | --- | --- |
+| 文件管理 | `thunar` | 官方仓库 |
+| 截图 | `flameshot` | 官方仓库 |
+| 文献管理 | `zotero` | 官方仓库 |
+| 文档格式转换 | `pandoc` | 官方仓库 |
+| 代理客户端 | `clash-verge-rev-bin` | AUR |
+| 网易邮箱大师 | `mailmaster-bin` | AUR |
+| WPS Office 中文版 | `wps-office-cn`、`wps-office-mui-zh-cn` | AUR |
+
+### NVIDIA 显卡驱动
+
+使用 Arch 默认 `linux` 内核，且显卡支持 NVIDIA 开源内核模块时，可安装 `nvidia-open`、`nvidia-utils` 和 `nvidia-settings`。
+需要运行 32 位程序时，启用 `multilib` 仓库并安装 `lib32-nvidia-utils`。
+其他内核或显卡型号的驱动选择见 [ArchWiki NVIDIA](https://wiki.archlinux.org/title/NVIDIA)。
