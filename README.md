@@ -37,15 +37,6 @@ make fonts
 
 `make deps` 只安装软件包，不启用服务或安装 dwm。
 
-更新已安装的 Clash Verge 服务：
-
-```sh
-make update_deps
-# 简写：make ud
-```
-
-该命令调用 Clash Verge 自带的服务安装器，需要 sudo 权限，代理可能短暂中断；它不会更新系统软件包。未安装 Clash Verge 时会自动跳过。
-
 ### 应用补丁并编译
 
 **先保存工作区改动及需要保留的未跟踪文件。**
@@ -58,13 +49,11 @@ make setup
 `make setup` 依次执行 `make prepare`、`make clean` 和 `sudo make install`。
 
 `make prepare` 按 `patch/`、`patch/after/`、`patch/custom/` 的顺序应用补丁，并建立桌面配置链接。
-脚本还会检查 `~/.xinitrc`，未找到 `exec dwm` 时自动追加该启动行。
 安装路径在 [config.mk](config.mk) 中设置，默认是 `/usr/local`。
 
 ### 启动
 
-执行过 `make prepare` 后，无需再次添加启动行。
-未执行该命令时，才需手动将 `~/.xinitrc` 的窗口管理器启动行设为：
+`make prepare` 会在 `~/.xinitrc` 缺少 `exec dwm` 时自动追加启动行. 手动配置 X11 会话时, 将窗口管理器启动行设为以下命令.
 
 ```sh
 exec dwm
@@ -142,10 +131,7 @@ fcitx5 由 `kit/autostart.sh` 启动，已运行时跳过；无需在 `~/.xinitr
 
 ## 音频和蓝牙
 
-音量键和状态栏通过 `pactl` 控制默认输出，支持扬声器及蓝牙耳机。
-
-音频统一使用 PipeWire，WirePlumber 管理设备和路由，pipewire-pulse 兼容使用 PulseAudio 接口的应用。
-`make deps` 安装这一套组件；音量脚本仍使用 `pactl`。
+`make deps` 安装 PipeWire 音频组件. WirePlumber 管理设备和路由, `pipewire-pulse` 提供 PulseAudio 兼容接口. 音量键和状态栏通过 `pactl` 控制默认输出, 支持扬声器和蓝牙耳机.
 
 从原生 PulseAudio 迁移时，先移除 `pulseaudio-bluetooth`、`pulseaudio-jack`（若已安装），
 安装 `pipewire-pulse` 时确认替换 `pulseaudio`。保留 `libpulse`，它是 `pactl` 和应用需要的客户端库。
@@ -190,7 +176,7 @@ pactl get-sink-mute @DEFAULT_SINK@
 
 ### 桌面应用
 
-运行 `make productivity` 批量安装下列软件，包含 WPS 中文语言包。缺少 `yay` 时会提示并跳过表中的 AUR 软件包。
+运行 `make productivity` 批量安装下列软件. 缺少 `yay` 时会提示并跳过表中的 AUR 软件包.
 
 按需选择软件包。官方仓库使用 `sudo pacman -S --needed 包名`，AUR 使用 `yay -S --needed 包名`。
 
@@ -207,6 +193,8 @@ pactl get-sink-mute @DEFAULT_SINK@
 | WPS Office 中文版 | `wps-office-cn`、`wps-office-mui-zh-cn` | AUR |
 
 应用自定义补丁并重启 dwm 后, 按 `Super+Ctrl+Shift+S` 启动 Flameshot 框选截图. 选区内按 `Ctrl+C` 复制, 按 `Ctrl+S` 保存.
+
+Clash Verge 安装后, 可运行 `make update_deps` 或 `make ud` 更新其服务. 该命令调用 Clash Verge 的服务安装器, 需要 sudo 权限, 代理可能短暂中断. 缺少服务安装器时会自动跳过.
 
 ### NVIDIA 显卡驱动
 
