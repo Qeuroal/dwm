@@ -91,7 +91,7 @@ help:
 
 fonts:
 	@test -f /etc/arch-release || { printf 'make fonts/deps supports Arch Linux only\n' >&2; exit 1; }
-	sudo pacman -S --needed ttf-jetbrains-mono-nerd
+	sudo pacman -S --needed ttf-jetbrains-mono-nerd noto-fonts-emoji
 	@if command -v yay >/dev/null 2>&1; then \
 		yay -S --needed ttf-lxgw-wenkai; \
 	else \
