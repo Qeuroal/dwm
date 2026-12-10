@@ -37,7 +37,7 @@ diff --git a/dwm.c b/dwm.c
 index ab3a84c..f169419 100644
 --- a/dwm.c
 +++ b/dwm.c
-@@ -56,12 +56,27 @@
+@@ -56,12 +56,26 @@
  #define TAGMASK                 ((1 << LENGTH(tags)) - 1)
  #define TEXTW(X)                (drw_fontset_getwidth(drw, (X)) + lrpad)
  
@@ -46,7 +46,6 @@ index ab3a84c..f169419 100644
 +#define XEMBED_EMBEDDED_NOTIFY      0
 +#define XEMBED_WINDOW_ACTIVATE      1
 +#define XEMBED_FOCUS_IN             4
-+#define XEMBED_MODALITY_ON         10
 +#define XEMBED_MAPPED              (1 << 0)
 +#define XEMBED_WINDOW_ACTIVATE      1
 +#define XEMBED_WINDOW_DEACTIVATE    2
@@ -65,7 +64,7 @@ index ab3a84c..f169419 100644
  enum { WMProtocols, WMDelete, WMState, WMTakeFocus, WMLast }; /* default atoms */
  enum { ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle,
         ClkClientWin, ClkRootWin, ClkLast }; /* clicks */
-@@ -140,6 +155,12 @@ typedef struct {
+@@ -140,6 +154,12 @@ typedef struct {
  	int monitor;
  } Rule;
  
@@ -78,7 +77,7 @@ index ab3a84c..f169419 100644
  /* function declarations */
  static void applyrules(Client *c);
  static int applysizehints(Client *c, int *x, int *y, int *w, int *h, int interact);
-@@ -171,6 +192,7 @@ static void focusstack(const Arg *arg);
+@@ -171,6 +191,7 @@ static void focusstack(const Arg *arg);
  static Atom getatomprop(Client *c, Atom prop);
  static int getrootptr(int *x, int *y);
  static long getstate(Window w);
@@ -86,7 +85,7 @@ index ab3a84c..f169419 100644
  static int gettextprop(Window w, Atom atom, char *text, unsigned int size);
  static void grabbuttons(Client *c, int focused);
  static void grabkeys(void);
-@@ -188,15 +210,18 @@ static void pop(Client *c);
+@@ -188,15 +209,18 @@ static void pop(Client *c);
  static void propertynotify(XEvent *e);
  static void quit(const Arg *arg);
  static Monitor *recttomon(int x, int y, int w, int h);
@@ -106,7 +105,7 @@ index ab3a84c..f169419 100644
  static void sendmon(Client *c, Monitor *m);
  static void setclientstate(Client *c, long state);
  static void setfocus(Client *c);
-@@ -205,6 +230,7 @@ static void setup(void);
+@@ -205,6 +229,7 @@ static void setup(void);
  static void seturgent(Client *c, int urg);
  static void showhide(Client *c);
  static void spawn(const Arg *arg);
@@ -114,7 +113,7 @@ index ab3a84c..f169419 100644
  static void tag(const Arg *arg);
  static void tagmon(const Arg *arg);
  static void tile(Monitor *m);
-@@ -222,23 +248,29 @@ static int updategeom(void);
+@@ -222,23 +247,29 @@ static int updategeom(void);
  static void updatenumlockmask(void);
  static void updatesizehints(Client *c);
  static void updatestatus(void);
@@ -144,7 +143,7 @@ index ab3a84c..f169419 100644
  static const char localshare[] = ".local/share";
  static char stext[256];
  static int screen;
-@@ -256,9 +288,10 @@ static void (*handler[LASTEvent]) (XEvent *) = {
+@@ -256,9 +287,10 @@ static void (*handler[LASTEvent]) (XEvent *) = {
  	[MapRequest] = maprequest,
  	[MotionNotify] = motionnotify,
  	[PropertyNotify] = propertynotify,
@@ -156,7 +155,7 @@ index ab3a84c..f169419 100644
  static int running = 1;
  static Cur *cursor[CurLast];
  static Clr **scheme;
-@@ -440,7 +473,7 @@ buttonpress(XEvent *e)
+@@ -440,7 +472,7 @@ buttonpress(XEvent *e)
  			arg.ui = 1 << i;
  		} else if (ev->x < x + TEXTW(selmon->ltsymbol))
  			click = ClkLtSymbol;
@@ -165,7 +164,7 @@ index ab3a84c..f169419 100644
  			click = ClkStatusText;
  		else
  			click = ClkWinTitle;
-@@ -483,6 +516,13 @@ cleanup(void)
+@@ -483,6 +515,13 @@ cleanup(void)
  	XUngrabKey(dpy, AnyKey, AnyModifier, root);
  	while (mons)
  		cleanupmon(mons);
@@ -179,7 +178,7 @@ index ab3a84c..f169419 100644
  	for (i = 0; i < CurLast; i++)
  		drw_cur_free(drw, cursor[i]);
  	for (i = 0; i < LENGTH(colors); i++)
-@@ -514,9 +554,58 @@ cleanupmon(Monitor *mon)
+@@ -514,9 +553,57 @@ cleanupmon(Monitor *mon)
  void
  clientmessage(XEvent *e)
  {
@@ -226,7 +225,6 @@ index ab3a84c..f169419 100644
 +			/* FIXME not sure if I have to send these events, too */
 +			sendevent(c->win, xatom[Xembed], StructureNotifyMask, CurrentTime, XEMBED_FOCUS_IN, 0 , systray->win, XEMBED_EMBEDDED_VERSION);
 +			sendevent(c->win, xatom[Xembed], StructureNotifyMask, CurrentTime, XEMBED_WINDOW_ACTIVATE, 0 , systray->win, XEMBED_EMBEDDED_VERSION);
-+			sendevent(c->win, xatom[Xembed], StructureNotifyMask, CurrentTime, XEMBED_MODALITY_ON, 0 , systray->win, XEMBED_EMBEDDED_VERSION);
 +			XSync(dpy, False);
 +			resizebarwin(selmon);
 +			updatesystray();
@@ -238,7 +236,7 @@ index ab3a84c..f169419 100644
  	if (!c)
  		return;
  	if (cme->message_type == netatom[NetWMState]) {
-@@ -569,7 +658,7 @@ configurenotify(XEvent *e)
+@@ -569,7 +656,7 @@ configurenotify(XEvent *e)
  				for (c = m->clients; c; c = c->next)
  					if (c->isfullscreen)
  						resizeclient(c, m->mx, m->my, m->mw, m->mh);
@@ -247,7 +245,7 @@ index ab3a84c..f169419 100644
  			}
  			focus(NULL);
  			arrange(NULL);
-@@ -654,6 +743,11 @@ destroynotify(XEvent *e)
+@@ -654,6 +741,11 @@ destroynotify(XEvent *e)
  
  	if ((c = wintoclient(ev->window)))
  		unmanage(c, 1);
@@ -259,7 +257,7 @@ index ab3a84c..f169419 100644
  }
  
  void
-@@ -697,7 +791,7 @@ dirtomon(int dir)
+@@ -697,7 +789,7 @@ dirtomon(int dir)
  void
  drawbar(Monitor *m)
  {
@@ -268,7 +266,7 @@ index ab3a84c..f169419 100644
  	int boxs = drw->fonts->h / 9;
  	int boxw = drw->fonts->h / 6 + 2;
  	unsigned int i, occ = 0, urg = 0;
-@@ -706,13 +800,17 @@ drawbar(Monitor *m)
+@@ -706,13 +798,17 @@ drawbar(Monitor *m)
  	if (!m->showbar)
  		return;
  
@@ -288,7 +286,7 @@ index ab3a84c..f169419 100644
  	for (c = m->clients; c; c = c->next) {
  		occ |= c->tags;
  		if (c->isurgent)
-@@ -733,7 +831,7 @@ drawbar(Monitor *m)
+@@ -733,7 +829,7 @@ drawbar(Monitor *m)
  	drw_setscheme(drw, scheme[SchemeNorm]);
  	x = drw_text(drw, x, 0, w, bh, lrpad / 2, m->ltsymbol, 0);
  
@@ -297,7 +295,7 @@ index ab3a84c..f169419 100644
  		if (m->sel) {
  			drw_setscheme(drw, scheme[m == selmon ? SchemeSel : SchemeNorm]);
  			drw_text(drw, x, 0, w, bh, lrpad / 2, m->sel->name, 0);
-@@ -744,7 +842,7 @@ drawbar(Monitor *m)
+@@ -744,7 +840,7 @@ drawbar(Monitor *m)
  			drw_rect(drw, x, 0, w, bh, 1, 1);
  		}
  	}
@@ -306,7 +304,7 @@ index ab3a84c..f169419 100644
  }
  
  void
-@@ -781,8 +879,11 @@ expose(XEvent *e)
+@@ -781,8 +877,11 @@ expose(XEvent *e)
  	Monitor *m;
  	XExposeEvent *ev = &e->xexpose;
  
@@ -319,7 +317,7 @@ index ab3a84c..f169419 100644
  }
  
  void
-@@ -867,16 +968,33 @@ getatomprop(Client *c, Atom prop)
+@@ -867,16 +966,33 @@ getatomprop(Client *c, Atom prop)
  	unsigned long nitems, dl;
  	unsigned char *p = NULL;
  	Atom da, atom = None;
@@ -357,7 +355,7 @@ index ab3a84c..f169419 100644
  int
  getrootptr(int *x, int *y)
  {
-@@ -1017,7 +1135,8 @@ killclient(const Arg *arg)
+@@ -1017,7 +1133,8 @@ killclient(const Arg *arg)
  {
  	if (!selmon->sel)
  		return;
@@ -367,7 +365,7 @@ index ab3a84c..f169419 100644
  		XGrabServer(dpy);
  		XSetErrorHandler(xerrordummy);
  		XSetCloseDownMode(dpy, DestroyAll);
-@@ -1104,6 +1223,13 @@ maprequest(XEvent *e)
+@@ -1104,6 +1221,13 @@ maprequest(XEvent *e)
  	static XWindowAttributes wa;
  	XMapRequestEvent *ev = &e->xmaprequest;
  
@@ -381,7 +379,7 @@ index ab3a84c..f169419 100644
  	if (!XGetWindowAttributes(dpy, ev->window, &wa) || wa.override_redirect)
  		return;
  	if (!wintoclient(ev->window))
-@@ -1225,6 +1351,17 @@ propertynotify(XEvent *e)
+@@ -1225,6 +1349,17 @@ propertynotify(XEvent *e)
  	Window trans;
  	XPropertyEvent *ev = &e->xproperty;
  
@@ -399,7 +397,7 @@ index ab3a84c..f169419 100644
  	if ((ev->window == root) && (ev->atom == XA_WM_NAME))
  		updatestatus();
  	else if (ev->state == PropertyDelete)
-@@ -1275,6 +1412,20 @@ recttomon(int x, int y, int w, int h)
+@@ -1275,6 +1410,20 @@ recttomon(int x, int y, int w, int h)
  	return r;
  }
  
@@ -420,7 +418,7 @@ index ab3a84c..f169419 100644
  void
  resize(Client *c, int x, int y, int w, int h, int interact)
  {
-@@ -1282,6 +1433,14 @@ resize(Client *c, int x, int y, int w, int h, int interact)
+@@ -1282,6 +1431,14 @@ resize(Client *c, int x, int y, int w, int h, int interact)
  		resizeclient(c, x, y, w, h);
  }
  
@@ -435,7 +433,7 @@ index ab3a84c..f169419 100644
  void
  resizeclient(Client *c, int x, int y, int w, int h)
  {
-@@ -1297,6 +1456,19 @@ resizeclient(Client *c, int x, int y, int w, int h)
+@@ -1297,6 +1454,19 @@ resizeclient(Client *c, int x, int y, int w, int h)
  	XSync(dpy, False);
  }
  
@@ -455,7 +453,7 @@ index ab3a84c..f169419 100644
  void
  resizemouse(const Arg *arg)
  {
-@@ -1445,26 +1617,37 @@ setclientstate(Client *c, long state)
+@@ -1445,26 +1615,37 @@ setclientstate(Client *c, long state)
  }
  
  int
@@ -504,14 +502,14 @@ index ab3a84c..f169419 100644
  	}
  	return exists;
  }
-@@ -1476,5 +1659,5 @@ setfocus(Client *c)
+@@ -1476,5 +1657,5 @@ setfocus(Client *c)
  	}
 -	sendevent(c, wmatom[WMTakeFocus]);
 +	sendevent(c->win, wmatom[WMTakeFocus], NoEventMask, wmatom[WMTakeFocus], CurrentTime, 0, 0, 0);
  }
  
  void
-@@ -1572,6 +1755,10 @@ setup(void)
+@@ -1572,6 +1753,10 @@ setup(void)
  	wmatom[WMTakeFocus] = XInternAtom(dpy, "WM_TAKE_FOCUS", False);
  	netatom[NetActiveWindow] = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
  	netatom[NetSupported] = XInternAtom(dpy, "_NET_SUPPORTED", False);
@@ -522,7 +520,7 @@ index ab3a84c..f169419 100644
  	netatom[NetWMName] = XInternAtom(dpy, "_NET_WM_NAME", False);
  	netatom[NetWMState] = XInternAtom(dpy, "_NET_WM_STATE", False);
  	netatom[NetWMCheck] = XInternAtom(dpy, "_NET_SUPPORTING_WM_CHECK", False);
-@@ -1579,6 +1766,9 @@ setup(void)
+@@ -1579,6 +1764,9 @@ setup(void)
  	netatom[NetWMWindowType] = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE", False);
  	netatom[NetWMWindowTypeDialog] = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE_DIALOG", False);
  	netatom[NetClientList] = XInternAtom(dpy, "_NET_CLIENT_LIST", False);
@@ -532,7 +530,7 @@ index ab3a84c..f169419 100644
  	/* init cursors */
  	cursor[CurNormal] = drw_cur_create(drw, XC_left_ptr);
  	cursor[CurResize] = drw_cur_create(drw, XC_sizing);
-@@ -1587,7 +1777,9 @@ setup(void)
+@@ -1587,7 +1775,9 @@ setup(void)
  	scheme = ecalloc(LENGTH(colors), sizeof(Clr *));
  	unsigned int alphas[] = {borderalpha, baralpha, OPAQUE};
  	for (i = 0; i < LENGTH(colors); i++)
@@ -542,7 +540,7 @@ index ab3a84c..f169419 100644
  	/* init bars */
  	updatebars();
  	updatestatus();
-@@ -1717,7 +1909,18 @@ togglebar(const Arg *arg)
+@@ -1717,7 +1907,18 @@ togglebar(const Arg *arg)
  {
  	selmon->showbar = !selmon->showbar;
  	updatebarpos(selmon);
@@ -562,7 +560,7 @@ index ab3a84c..f169419 100644
  	arrange(selmon);
  }
  
-@@ -1813,11 +2016,18 @@ unmapnotify(XEvent *e)
+@@ -1813,11 +2014,18 @@ unmapnotify(XEvent *e)
  		else
  			unmanage(c, 0);
  	}
@@ -581,7 +579,7 @@ index ab3a84c..f169419 100644
  	Monitor *m;
  	XSetWindowAttributes wa = {
  		.override_redirect = True,
-@@ -1828,10 +2038,15 @@ updatebars(void)
+@@ -1828,10 +2036,15 @@ updatebars(void)
  	for (m = mons; m; m = m->next) {
  		if (m->barwin)
  			continue;
@@ -598,7 +596,7 @@ index ab3a84c..f169419 100644
  		XMapRaised(dpy, m->barwin);
  		XSetClassHint(dpy, m->barwin, &ch);
  	}
-@@ -2008,6 +2223,130 @@ updatestatus(void)
+@@ -2008,6 +2221,130 @@ updatestatus(void)
  	if (!gettextprop(root, XA_WM_NAME, stext, sizeof(stext)))
  		strcpy(stext, "dwm-"VERSION);
  	drawbar(selmon);
@@ -729,7 +727,7 @@ index ab3a84c..f169419 100644
  }
  
  void
-@@ -2075,6 +2411,16 @@ wintoclient(Window w)
+@@ -2075,6 +2409,16 @@ wintoclient(Window w)
  	return NULL;
  }
  
@@ -746,7 +744,7 @@ index ab3a84c..f169419 100644
  Monitor *
  wintomon(Window w)
  {
-@@ -2128,6 +2474,22 @@ xerrorstart(Display *dpy, XErrorEvent *ee)
+@@ -2128,6 +2472,22 @@ xerrorstart(Display *dpy, XErrorEvent *ee)
  	return -1;
  }
  
