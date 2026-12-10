@@ -190,6 +190,7 @@ pactl get-sink-mute @DEFAULT_SINK@
 | 文献管理 | `zotero` | 官方仓库 |
 | 文档格式转换 | `pandoc` | 官方仓库 |
 | 文件同步 | `rsync` | 官方仓库 |
+| SSH 远程登录 | `openssh` | 官方仓库 |
 | 网络连接工具 `nc` | `netcat` | 官方仓库 |
 | 文件下载 | `wget` | 官方仓库 |
 | 代理客户端 | `clash-verge-rev-bin` | AUR |
