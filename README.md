@@ -66,7 +66,7 @@ exec dwm
 ## 配置
 
 - [patch/custom/qrl_config_dwm.diff](patch/custom/qrl_config_dwm.diff): 字体、快捷键、布局及窗口规则.
-- [kit/autostart.sh](kit/autostart.sh): 桌面自启动程序.
+- [kit/autostart_apps.list](kit/autostart_apps.list): 随 `startx` 启动的桌面程序. 每行格式为 `启动环境@@程序@@参数`, 空字段保留分隔符. 例如 `@@wechat@@`、`@@flameshot@@gui` 或 `env --default-signal=CHLD@@clash-verge@@`. 前两个 `@@` 是分隔符, 后面的内容全部是参数. 启动环境和参数各自用空白分隔词项. 找不到程序时跳过该行, 保存后在下次 `startx` 时生效.
 - [kit/profiles/status_config](kit/profiles/status_config): 状态栏显示项目.
 - [kit/profiles/picom.conf](kit/profiles/picom.conf): 透明、阴影和圆角.
 - [kit/profiles/dunst/dunstrc](kit/profiles/dunst/dunstrc): 通知样式.

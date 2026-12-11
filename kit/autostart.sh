@@ -18,9 +18,26 @@ fi
 #xfce4-volumed-pulse &
 /bin/bash ~/.dwm/kit/tools/run-mailsync.sh &
 # ~/.dwm/kit/tools/autostart_wait.sh &
-if command -v clash-verge &> /dev/null; then
-    env --default-signal=CHLD clash-verge &
-fi
+
+# Read environment@@program@@arguments entries, preserving any @@ in the arguments.
+while IFS= read -r entry || [[ -n "$entry" ]]; do
+    if [[ "$entry" == \#* || "$entry" != *@@*@@* ]]; then
+        continue
+    fi
+
+    environment=${entry%%@@*}
+    entry=${entry#*@@}
+    program=${entry%%@@*}
+    arguments=${entry#*@@}
+    if [[ -z "$program" ]] || ! command -v -- "$program" >/dev/null 2>&1; then
+        continue
+    fi
+
+    read -r -a launch_environment <<< "$environment"
+    read -r -a program_args <<< "$arguments"
+    "${launch_environment[@]}" "$program" "${program_args[@]}" </dev/null &
+done < "$HOME/.dwm/kit/autostart_apps.list"
+
 if command -v fcitx5 &> /dev/null ; then
     fcitx5 -d
 fi

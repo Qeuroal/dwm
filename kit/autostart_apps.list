@@ -1,0 +1,2 @@
+# One application per line: environment@@program@@arguments
+env --default-signal=CHLD@@clash-verge@@
