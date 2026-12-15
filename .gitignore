@@ -9,3 +9,6 @@ task_plan.md
 *.orig
 SG_*
 
+
+/build/
+/.dwm-build.*/

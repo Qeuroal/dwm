@@ -6,7 +6,7 @@
 
 ### 安装依赖
 
-在 Arch Linux 下先准备 `make`. 运行 `make help` 查看安装顺序, 然后执行:
+在 Arch Linux 或 Manjaro 下先准备 `make`. 运行 `make help` 查看安装顺序, 然后执行:
 
 ```sh
 make deps
@@ -39,29 +39,51 @@ make fonts
 
 `make deps` 只安装软件包, 不启用服务或安装 dwm.
 
-### 应用补丁并编译
+### 构建与安装
 
-**先保存工作区改动及需要保留的未跟踪文件.**
-`make prepare` 会执行 `git restore .` 和 `git clean -fd`.
+在仓库根目录以普通用户运行以下命令. 只有系统安装阶段需要 sudo.
 
 ```sh
 make setup
 ```
 
-`make setup` 依次执行 `make prepare`、`make clean` 和 `sudo make install`.
+- `make prepare` 在临时目录中复制源码, 依次应用 `patch/`、`patch/after/`、`patch/custom/` 的补丁. 全部成功后才替换项目生成的 `build/`.
+- `make` 自动准备源码并在 `build/` 中编译. 输入未变时复用已打补丁的副本, 由 Make 判断是否需要编译. `make clean` 清理构建产物.
+- `make setup` 编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install`. 补丁或编译失败时不会进入配置和安装阶段.
+- `make install` 只安装已编译的程序、手册和适用的登录入口. 默认前缀为 `/usr/local`, 可在 [config.mk](config.mk) 中设置. 确保安装目录下的 `bin` 在登录会话的 PATH 中.
+- `sudo make uninstall` 移除程序、手册和内容与本项目一致的会话文件及转发脚本. 用户配置和备份保留.
 
-`make prepare` 按 `patch/`、`patch/after/`、`patch/custom/` 的顺序应用补丁, 并建立桌面配置链接.
-安装路径在 [config.mk](config.mk) 中设置, 默认是 `/usr/local`.
+旧版若已在仓库根目录应用补丁, 请先核对并保存自己的改动, 从未打补丁的源文件开始构建. 构建脚本不会还原 Git 工作区或清理未跟踪文件.
 
 ### 启动
 
-`make prepare` 会在 `~/.xinitrc` 缺少 `exec dwm` 时自动追加启动行. 手动配置 X11 会话时, 将窗口管理器启动行设为以下命令.
+两种入口都调用 [kit/start-dwm.sh](kit/start-dwm.sh). 移动仓库后需重新配置.
+
+图形登录菜单调用 [dwm-session](kit/dwm-session), 默认安装在 `/usr/local/bin/dwm-session`. 它在登录时执行当前用户的 `$HOME/.dwm/start-dwm.sh`. 每位用户都需以自己的账号运行一次 `make setup`. 直接使用 `startx` 时无需经过转发脚本.
+
+系统安装不需要预先配置用户主目录. `PREFIX` 决定菜单里的启动路径, `DESTDIR` 仅用于暂存安装文件. 是否安装图形入口取决于构建主机的登录管理器配置.
+
+若旧版登录时报错 `~/.dwm/start-dwm.sh: 没有那个文件或目录`, 在仓库根目录以普通用户重新执行 `make setup`, 再注销并选择 dwm.
+
+| 本机环境 | 登录菜单 | `~/.xinitrc` |
+| --- | --- | --- |
+| Arch, 已启用图形登录 | 增加 dwm | 配置 startx |
+| Manjaro, 已启用图形登录 | 增加 dwm | 原样保留 |
+| Arch 或 Manjaro, 未启用或未识别图形登录 | 不安装会话文件 | 配置 startx |
+
+[kit/display-manager.sh](kit/display-manager.sh) 检查开机配置. 默认目标为 `graphical.target`, 且 `display-manager.service` 指向已启用的 LightDM、SDDM、LXDM 或 GDM 服务时, 还会检查对应程序是否可执行 (GDM 检查 X11 会话助手). 全部满足才安装 `/usr/share/xsessions/dwm.desktop`. 仅安装软件包或手动启动服务不会触发安装.
+
+脚本不启用登录管理器, 不更改默认桌面. 禁用服务后再次安装会保留原有会话文件. 在本机 Manjaro 的 LightDM GTK 登录界面, 注销后点底部语言和辅助功能之间的会话图标, 选择 dwm 或 XFCE.
+
+配置 startx 时, 若文件不存在则创建. 若唯一的 exec 命令是单独一行 `exec dwm`, 先备份再将该行替换为 `exec "$HOME/.dwm/start-dwm.sh"`. 保留其他桌面、软链接及复杂启动配置. 保留原配置时, 可从空闲 TTY 单独启动 dwm.
 
 ```sh
-exec dwm
+startx "$HOME/.dwm/start-dwm.sh"
 ```
 
-然后通过 `startx` 启动 X11 会话. 连接指定 X11 显示时, 设置 `DISPLAY`.
+直接启动时由启动脚本加载用户的 `~/.xprofile`. 图形登录时检查 LightDM 配置指定的会话脚本或其他受支持管理器的默认 Xsession 脚本. 若识别到直接加载 `~/.xprofile` 的命令, 则跳过这一步. 间接调用或条件分支可能导致误判.
+
+随后加载仓库的 [dotfiles/.xprofile](dotfiles/.xprofile), 通过 `DWM_PROFILE_LOADED` 防止重复执行. 旧的 `~/.xprofile` 仅在它是指向本仓库该文件的软链接时移除.
 
 ## 配置
 
@@ -72,20 +94,21 @@ exec dwm
 - [kit/profiles/dunst/dunstrc](kit/profiles/dunst/dunstrc): 通知样式.
 - [kit/profiles/gtk-3.0/settings.ini](kit/profiles/gtk-3.0/settings.ini) 和 [GTK4 配置](kit/profiles/gtk-4.0/settings.ini): GTK 字体.
 
-dwm 使用编译期配置. 修改生成的 `config.h` 后需重新编译. 需要长期保留的定制应写入自定义补丁.
+dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 需要长期保留的定制应写入自定义补丁.
 
-构建脚本建立以下链接:
+配置脚本建立以下链接. 已有文件、目录和其他软链接先移至同级的 `.bak`, 若已占用则依次使用 `.bak.1`、`.bak.2`. 正确的链接保持原样. GTK、dunst 和 Flameshot 的配置由同一用户的桌面共享, 在 XFCE 中也可能生效. 恢复时先确认并移开对应软链接, 再将备份改回原名. 设置了 `XDG_CONFIG_HOME` 时用它代替 `~/.config`.
 
 | 入口 | 项目内目标 |
 | --- | --- |
+| `~/.dwm/start-dwm.sh` | `kit/start-dwm.sh` |
 | `~/.dwm/autostart.sh` | `kit/autostart.sh` |
 | `~/.dwm/kit` | `kit/` |
 | `~/.dwm/status_config` | `kit/profiles/status_config` |
 | `~/.config/dunst` | `kit/profiles/dunst/` |
 | `~/.config/gtk-3.0` | `kit/profiles/gtk-3.0/` |
 | `~/.config/gtk-4.0` | `kit/profiles/gtk-4.0/` |
-| `~/.config/flameshot/flameshot.ini` | `kit/profiles/flameshot/flameshot.ini` (已有普通文件先备份为 `flameshot.ini.bak`) |
-| `~/.xprofile` | `dotfiles/.xprofile` (文件存在时) |
+| `~/.config/flameshot/flameshot.ini` | `kit/profiles/flameshot/flameshot.ini` |
+| `~/.dwm/xprofile` | `dotfiles/.xprofile` |
 
 将壁纸放到 `~/.dwm/pictures/`. 显示器布局脚本和亮度脚本中的输出接口、背光设备名需按硬件调整, 可用 `xrandr` 和 `brightnessctl --list` 查询.
 
