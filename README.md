@@ -111,7 +111,11 @@ dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 
 | `~/.config/flameshot/flameshot.ini` | `kit/profiles/flameshot/flameshot.ini` |
 | `~/.dwm/xprofile` | `dotfiles/.xprofile` |
 
-将壁纸放到 `~/.dwm/pictures/`. 显示器布局脚本和亮度脚本中的输出接口、背光设备名需按硬件调整, 可用 `xrandr` 和 `brightnessctl --list` 查询.
+将壁纸放到 `~/.dwm/pictures/`, 也可以将该目录链接到已有的图片目录. 登录时随机换图, 之后每 10 分钟更换一次. 每个 dwm 进程通过 `DWM_PID` 启动独立的换图任务, dwm 退出后对应任务自动结束.
+
+从旧版升级时, 运行 `make setup` 并重新登录 dwm. 未收到 `DWM_PID` 时仅换图一次.
+
+显示器布局脚本和亮度脚本中的输出接口、背光设备名需按硬件调整, 可用 `xrandr` 和 `brightnessctl --list` 查询.
 
 登录时根据 `xrandr --query` 中已连接的输出数量选择屏幕布局, 包含内置屏幕. 已连接但尚未启用的输出也会计入:
 

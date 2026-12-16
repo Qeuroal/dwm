@@ -334,7 +334,15 @@ diff --git a/dwm.c b/dwm.c
  	attach(c);
  	attachstack(c);
  	XChangeProperty(dpy, root, netatom[NetClientList], XA_WINDOW, 32, PropModeAppend,
-@@ -1982,16 +2022,13 @@
+@@ -1797 +1837,6 @@ runautostart(void)
+-	if ((home = getenv("HOME")) == NULL)
++	char pid[32];
++
++	snprintf(pid, sizeof pid, "%ld", (long)getpid());
++	if (setenv("DWM_PID", pid, 1) == -1)
++		perror("dwm: setenv DWM_PID");
++	if ((home = getenv("HOME")) == NULL)
+@@ -1982,16 +2027,13 @@
  void
  fullscreen(const Arg *arg)
  {
@@ -355,7 +363,7 @@ diff --git a/dwm.c b/dwm.c
  }
  
  void
-@@ -2098,9 +2135,8 @@
+@@ -2098,9 +2140,8 @@
  	cursor[CurMove] = drw_cur_create(drw, XC_fleur);
  	/* init appearance */
  	scheme = ecalloc(LENGTH(colors), sizeof(Clr *));
@@ -366,7 +374,7 @@ diff --git a/dwm.c b/dwm.c
  	/* init system tray */
  	updatesystray();
  	/* init bars */
-@@ -2228,8 +2264,13 @@
+@@ -2228,8 +2269,13 @@
  		selmon->sel->tags = arg->ui & TAGMASK;
  		focus(NULL);
  		arrange(selmon);
@@ -381,7 +389,7 @@ diff --git a/dwm.c b/dwm.c
  	}
  }
  
-@@ -2781,8 +2822,11 @@
+@@ -2781,8 +2827,11 @@
  		if (c == selmon->sel && wmh->flags & XUrgencyHint) {
  			wmh->flags &= ~XUrgencyHint;
  			XSetWMHints(dpy, c->win, wmh);
