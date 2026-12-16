@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# Wait for the StatusNotifier watcher before launching tray applications.
+if command -v snixembed >/dev/null && ! pgrep -xu "$UID" snixembed >/dev/null; then
+    snixembed --fork
+fi
+
 /bin/bash ~/.dwm/kit/status/dwm-status.sh &
 /bin/bash ~/.dwm/kit/wallpaper/wp-autochange.sh &
 #picom -o 0.95 -i 0.88 --detect-rounded-corners --vsync --blur-background-fixed -f -D 5 -c -b
