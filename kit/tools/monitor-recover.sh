@@ -1,8 +1,8 @@
 #!/bin/bash
 
-layout=~/.screenlayout/dual.sh
+layout="$HOME/.dwm/kit/tools/apply-screen-layout.sh"
 internal=eDP-1
-# External outputs enabled by dual.sh.
+# External outputs expected to reconnect; the selector applies the saved layout.
 outputs=(DP-2 DP-5)
 mode=2560x1440
 
@@ -41,7 +41,7 @@ for ((attempt = 0; attempt < 15; attempt++)); do
         fi
     done
     if ((ready)); then
-        if source "$layout"; then
+        if /bin/sh "$layout"; then
             exit 0
         fi
 

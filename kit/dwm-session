@@ -1,0 +1,4 @@
+#!/bin/sh
+export DWM_FROM_DM=1
+export PATH="${0%/*}:$PATH"
+exec "$HOME/.dwm/start-dwm.sh"
