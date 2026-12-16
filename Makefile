@@ -129,11 +129,13 @@ deps: fonts
 		pipewire pipewire-audio pipewire-pulse pipewire-alsa wireplumber
 
 productivity:
-	@test -f /etc/arch-release || { printf '此目标仅支持 Arch Linux。\n' >&2; exit 1; }
+	@test -f /etc/arch-release || { printf '此目标需要 Arch Linux 或 Manjaro.\n' >&2; exit 1; }
 	sudo pacman -S --needed thunar
 	sudo pacman -S --needed flameshot
-	sudo pacman -S --needed zotero
-	sudo pacman -S --needed pandoc
+	@set -e; . /etc/os-release; if [ "$$ID" = arch ]; then \
+		sudo pacman -S --needed zotero; \
+		sudo pacman -S --needed pandoc; \
+	fi
 	sudo pacman -S --needed rsync
 	sudo pacman -S --needed openssh
 	sudo pacman -S --needed netcat

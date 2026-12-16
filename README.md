@@ -214,7 +214,7 @@ pactl get-sink-mute @DEFAULT_SINK@
 
 ### 桌面应用
 
-运行 `make productivity` 批量安装下列软件. 缺少 `yay` 时会提示并跳过表中的 AUR 软件包.
+运行 `make productivity` 批量安装下列软件. 仅在 `/etc/os-release` 中 `ID=arch` 时安装 Zotero 和 Pandoc. Manjaro 跳过这两项, 继续安装其他软件. 缺少 `yay` 时会提示并跳过表中的 AUR 软件包.
 
 按需选择软件包. 官方仓库使用 `sudo pacman -S --needed 包名`, AUR 使用 `yay -S --needed 包名`.
 
