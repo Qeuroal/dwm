@@ -30,7 +30,6 @@ make fonts
 | 编译 | gcc、make、patch、git、libx11、libxft、libxinerama、libxrender |
 | X11 与启动 | xorg-server、xorg-xinit、dmenu、ghostty |
 | 合成、壁纸和通知 | picom、feh、libnotify、dunst |
-| 系统托盘 | snixembed |
 | 状态栏与硬件控制 | xorg-xsetroot、acpi、bc、iproute2、alsa-utils、brightnessctl、xorg-xinput、xorg-xrandr |
 | 图形化配置显示器布局 | arandr |
 | 音量与蓝牙 | pipewire、pipewire-audio、pipewire-pulse、pipewire-alsa、wireplumber、libpulse、bluez、bluez-utils |
@@ -138,14 +137,7 @@ picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 
 ## 系统托盘
 
-dwm 使用 XEmbed 托盘. [kit/autostart.sh](kit/autostart.sh) 在启动 Clash Verge 等应用前运行 `snixembed --fork`, 将 StatusNotifierItem 图标转发给 dwm. 它完成初始化后自动转入后台.
-
-已有安装可在 dwm 终端中运行以下命令, 无需重新编译.
-
-```sh
-sudo pacman -S --needed snixembed
-snixembed --fork
-```
+dwm 使用 XEmbed 托盘. 仅支持 StatusNotifierItem (SNI) 的应用无法直接显示托盘图标.
 
 ## 字体和输入法
 
