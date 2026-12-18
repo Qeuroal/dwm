@@ -210,7 +210,7 @@ diff --git a/config.def.h b/config.def.h
  };
  
  /* button definitions */
-@@ -185 +238,14 @@
+@@ -185 +238,16 @@
 -	{ NULL,   NULL,     NULL,  NULL,  NULL, 0,         0 },
 +	/* Match common menus before the application-specific fallbacks. */
 +	{ NULL, NULL, NULL, NULL, "_NET_WM_WINDOW_TYPE_POPUP_MENU", 0, 0 },
@@ -224,6 +224,8 @@ diff --git a/config.def.h b/config.def.h
 +	{ "wps", "wps", "wps", "_NET_WM_STATE_ABOVE", "_NET_WM_WINDOW_TYPE_NORMAL", 0, 1 },
 +	{ "wpsoffice", "wpsoffice", NULL, NULL, "_NET_WM_WINDOW_TYPE_SPLASH", 0, 0 },
 +	{ "Zotero", "Alert", NULL, NULL, "_NET_WM_WINDOW_TYPE_NORMAL", 0, 0 },
++	/* Temporarily leave all Tencent Meeting windows to the application. */
++	{ "wemeetapp", NULL, NULL, NULL, NULL, 0, 0 },
 +	/* WeChat popups can name an unmanaged group leader as their parent. */
 +	{ "wechat", "wechat", NULL, NULL, "_NET_WM_WINDOW_TYPE_UTILITY", 0, 0 },
 diff --git a/drw.c b/drw.c

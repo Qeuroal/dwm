@@ -135,6 +135,39 @@ picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 圆角仅应用于有边框、受管理、非全屏的普通窗口. 单窗口或单片布局去掉边框时没有圆角.
 通知由 dunst 显示, libnotify 仅提供发送工具.
 
+## 窗口管理与边框
+
+### 不受 dwm 管理的窗口
+
+[自定义补丁](patch/custom/qrl_config_dwm.diff) 中的 `unmanagedrules` 按下表匹配. 同一行的条件需全部满足. 这些窗口不参与平铺和标签切换, dwm 不添加边框, 也不能用 dwm 快捷键移动或关闭它们.
+
+| 应用 | 匹配条件 |
+| --- | --- |
+| 腾讯会议 | 暂时跳过窗口类名为 `wemeetapp` 的所有窗口, 包括主窗、对话框和工具栏 |
+| 所有应用 | 类型为 `POPUP_MENU` 或 `DROPDOWN_MENU` |
+| 所有应用 | 非模态 `UTILITY` 窗口, 同时带有 `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE` 类型, 且父窗口是受管理的模态窗口 |
+| WPS 文字、表格 | 类名和实例名均为 `wps` 或均为 `et`, 且带有 `SKIP_TASKBAR` 状态 |
+| WPS 演示 | 类名和实例名均为 `wpp`, 且带有 `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE` 类型 |
+| WPS 文字 | 类名、实例名和标题均为 `wps`, 类型为 `NORMAL`, 带有 `ABOVE` 状态且明确拒绝键盘输入 |
+| WPS Office | 类名和实例名均为 `wpsoffice`, 类型为 `SPLASH` |
+| Zotero | 类名为 `Zotero`, 实例名为 `Alert`, 类型为 `NORMAL` |
+| 微信 | 类名和实例名均为 `wechat`, 类型为 `UTILITY` |
+
+应用自行设置 X11 `override_redirect` 的窗口也会跳过常规管理.
+
+如果窗口无法正常关闭, 运行 `xkill` 后点击目标窗口. 这可能会终止整个应用, 导致未保存的数据丢失.
+
+### 受 dwm 管理但不画边框的窗口
+
+| 窗口或布局 | 无边框条件 |
+| --- | --- |
+| Flameshot 贴图 | 接管时窗口标题为 `flameshot-pin` |
+| 全屏窗口 | 处于全屏状态 |
+| 平铺布局 | 当前显示器的可见窗口中只有一个参与平铺, 该窗口隐藏边框 |
+| 单片布局 (monocle) | 所有参与平铺的窗口隐藏边框 |
+
+浮动窗口不适用最后两条布局规则. 系统托盘图标由托盘单独管理, 边框宽度也为零.
+
 ## 系统托盘
 
 dwm 使用 XEmbed 托盘. 仅支持 StatusNotifierItem (SNI) 的应用无法直接显示托盘图标.
