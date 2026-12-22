@@ -12,7 +12,9 @@ export LC_MESSAGES=en_US.UTF-8
 export LANGUAGE=zh_CN:en
 export LC_COLLATE=C.UTF-8
 
-dbus-update-activation-environment --systemd DISPLAY XAUTHORITY
+dbus-update-activation-environment --systemd \
+    DISPLAY XAUTHORITY \
+    GTK_IM_MODULE QT_IM_MODULE XMODIFIERS
 
 xrdb -merge ~/.dwm/kit/profiles/Xresources
 
