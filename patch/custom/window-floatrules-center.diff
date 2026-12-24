@@ -1,0 +1,110 @@
+--- a/dwm.c
++++ b/dwm.c
+@@ -112 +112 @@ struct Client {
+-	int isfixed, isfloating, isurgent, neverfocus, oldstate, isfullscreen;
++	int isfixed, isfloating, iscentered, isurgent, neverfocus, oldstate, isfullscreen;
+@@ -346,0 +347,42 @@ struct NumTags { char limitexceeded[LENG
++static const FloatGeometry *
++getfloatrule(Client *c, int transient)
++{
++	XClassHint ch = { NULL, NULL };
++	const FloatGeometry *geometry = NULL;
++	unsigned int i;
++
++	XGetClassHint(dpy, c->win, &ch);
++	for (i = 0; i < LENGTH(floatrules); i++) {
++		if (transient && !floatrules[i].transient)
++			continue;
++		if ((!floatrules[i].class || (ch.res_class && strstr(ch.res_class, floatrules[i].class)))
++		&& (!floatrules[i].instance || (ch.res_name && strstr(ch.res_name, floatrules[i].instance)))
++		&& (!floatrules[i].title || strstr(c->name, floatrules[i].title))) {
++			geometry = floatrules[i].geometry;
++			break;
++		}
++	}
++	if (ch.res_class)
++		XFree(ch.res_class);
++	if (ch.res_name)
++		XFree(ch.res_name);
++	return geometry;
++}
++
++static void
++applyfloatgeometry(Client *c, const FloatGeometry *g)
++{
++	Monitor *m = c->mon;
++
++	if (g->border >= 0)
++		c->bw = g->border;
++	if (g->width > 0)
++		c->w = MAX(1, (g->percent ? m->ww * g->width / 100 : g->width) - 2 * c->bw);
++	if (g->height > 0)
++		c->h = MAX(1, (g->percent ? m->wh * g->height / 100 : g->height) - 2 * c->bw);
++	if (g->x >= 0)
++		c->x = m->wx + g->x;
++	if (g->y >= 0)
++		c->y = m->wy + g->y;
++}
++
+@@ -731 +773 @@ configurerequest(XEvent *e)
+-				c->x = m->mx + ev->x;
++				c->x = c->iscentered ? m->mx + ev->x : ev->x;
+@@ -735 +777 @@ configurerequest(XEvent *e)
+-				c->y = m->my + ev->y;
++				c->y = c->iscentered ? m->my + ev->y : ev->y;
+@@ -1270 +1312 @@ static int
+-isunmanaged(Window w)
++isunmanaged(Window w, const FloatGeometry **geometry)
+@@ -1301,8 +1342,0 @@ isunmanaged(Window w)
+-		if (unmanagedrules[i].noinput) {
+-			hints = XGetWMHints(dpy, w);
+-			noinput = hints && (hints->flags & InputHint) && !hints->input;
+-			if (hints)
+-				XFree(hints);
+-			if (!noinput)
+-				continue;
+-		}
+@@ -1316,0 +1351,12 @@ isunmanaged(Window w)
++		if (unmanagedrules[i].noinput || unmanagedrules[i].input_geometry) {
++			hints = XGetWMHints(dpy, w);
++			noinput = hints && (hints->flags & InputHint) && !hints->input;
++			if (hints)
++				XFree(hints);
++			if (!noinput) {
++				if (unmanagedrules[i].noinput)
++					continue;
++				*geometry = unmanagedrules[i].input_geometry;
++				break;
++			}
++		}
+@@ -1332,0 +1379 @@ manage(Window w, XWindowAttributes *wa)
++	const FloatGeometry *geometry = NULL;
+@@ -1334 +1381 @@ manage(Window w, XWindowAttributes *wa)
+-	if (isunmanaged(w)) {
++	if (isunmanaged(w, &geometry)) {
+@@ -1357 +1404 @@ manage(Window w, XWindowAttributes *wa)
+-		c->mon = selmon;
++		c->mon = geometry ? recttomon(c->x, c->y, c->w, c->h) : selmon;
+@@ -1359,0 +1407,8 @@ manage(Window w, XWindowAttributes *wa)
++	c->bw = strcmp(c->name, "flameshot-pin") == 0 ? 0 : borderpx;
++	if (!geometry && (t || c->isfloating))
++		geometry = getfloatrule(c, t != NULL);
++	c->iscentered = !geometry || geometry->centered;
++	if (geometry) {
++		c->isfloating = True;
++		applyfloatgeometry(c, geometry);
++	}
+@@ -1367 +1421,0 @@ manage(Window w, XWindowAttributes *wa)
+-	c->bw = strcmp(c->name, "flameshot-pin") == 0 ? 0 : borderpx;
+@@ -1390 +1444,8 @@ manage(Window w, XWindowAttributes *wa)
+-	if (c->isfloating)
++	if (c->isfloating) {
++		if (!c->isfullscreen) {
++			applysizehints(c, &c->x, &c->y, &c->w, &c->h, 0);
++			if (c->iscentered) {
++				c->x = c->mon->wx + MAX(0, (c->mon->ww - WIDTH(c)) / 2);
++				c->y = c->mon->wy + MAX(0, (c->mon->wh - HEIGHT(c)) / 2);
++			}
++		}
+@@ -1391,0 +1453 @@ manage(Window w, XWindowAttributes *wa)
++	}
