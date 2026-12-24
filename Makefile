@@ -187,10 +187,15 @@ MASTER_WT = $(shell git worktree list --porcelain | awk '/^worktree / {p=substr(
 ifneq ($(filter gm gitmerge,$(MAKECMDGOALS)),)
 gm gitmerge:
 ifneq ($(MASTER_WT),)
+	@git -C "$(MASTER_WT)" pull --ff-only
 	@git -C "$(MASTER_WT)" merge --no-ff -m "$(MERGE_MSG)" dev
 	@git -C "$(MASTER_WT)" push
 else
-	@git switch master && git merge --no-ff -m "$(MERGE_MSG)" dev && git push && git switch dev
+	@git switch master && \
+		git pull --ff-only && \
+		git merge --no-ff -m "$(MERGE_MSG)" dev && \
+		git push && \
+		git switch dev
 endif
 endif
 
