@@ -28,7 +28,7 @@ make fonts
 | 用途 | 软件包 |
 | --- | --- |
 | 编译 | gcc、make、patch、git、libx11、libxft、libxinerama、libxrender |
-| X11 与启动 | xorg-server、xorg-xinit、dmenu、ghostty |
+| X11 与启动 | xorg-server、xorg-xinit、ghostty |
 | 合成、壁纸和通知 | picom、feh、libnotify、dunst |
 | 状态栏与硬件控制 | xorg-xsetroot、acpi、bc、iproute2、alsa-utils、brightnessctl、xorg-xinput、xorg-xrandr |
 | 图形化配置显示器布局 | arandr |
@@ -37,7 +37,7 @@ make fonts
 | 通用工具 | python-pip、usbutils、xclip |
 | 锁屏 | slock |
 
-`make deps` 只安装软件包, 不启用服务或安装 dwm.
+`make deps` 只安装软件包, 不启用服务或安装 dwm. dmenu 由仓库内的 dmenu 5.4 源码和 `patch/dmenu/` 补丁编译安装, 不依赖发行版 dmenu 包.
 
 ### 构建与安装
 
@@ -48,10 +48,11 @@ make setup
 ```
 
 - `make prepare` 在临时目录中复制源码, 依次应用 `patch/`、`patch/after/`、`patch/custom/` 的补丁. 全部成功后才替换项目生成的 `build/`.
-- `make` 自动准备源码并在 `build/` 中编译. 输入未变时复用已打补丁的副本, 由 Make 判断是否需要编译. `make clean` 清理构建产物.
+- `make prepare-dmenu` 在临时目录中复制 [dmenu/](dmenu/) 源码, 依次应用 `patch/dmenu/` 的补丁. 全部成功后才替换项目生成的 `build-dmenu/`.
+- `make` 自动准备源码并编译 `build/` 中的 dwm 和 `build-dmenu/` 中的 dmenu. 输入未变时复用已打补丁的副本, 由 Make 判断是否需要编译. 只编译 dmenu 可运行 `make dmenu`. `make clean` 清理编译产物.
 - `make setup` 编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install`. 补丁或编译失败时不会进入配置和安装阶段.
-- `make install` 只安装已编译的程序、手册和适用的登录入口. 默认前缀为 `/usr/local`, 可在 [config.mk](config.mk) 中设置. 确保安装目录下的 `bin` 在登录会话的 PATH 中.
-- `sudo make uninstall` 移除程序、手册和内容与本项目一致的会话文件及转发脚本. 用户配置和备份保留.
+- `make install` 只安装已编译的 dwm、dmenu、手册和适用的登录入口. 默认前缀为 `/usr/local`, 可在 [config.mk](config.mk) 中设置. 确保安装目录下的 `bin` 在登录会话的 PATH 中.
+- `sudo make uninstall` 移除 dwm、dmenu 程序、手册和内容与本项目一致的会话文件及转发脚本. 用户配置和备份保留.
 
 旧版若已在仓库根目录应用补丁, 请先核对并保存自己的改动, 从未打补丁的源文件开始构建. 构建脚本不会还原 Git 工作区或清理未跟踪文件.
 
@@ -134,6 +135,17 @@ sh ~/.dwm/kit/tools/apply-screen-layout.sh
 picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 圆角仅应用于有边框、受管理、非全屏的普通窗口. 单窗口或单片布局去掉边框时没有圆角.
 通知由 dunst 显示, libnotify 仅提供发送工具.
+
+## dmenu
+
+dmenu 使用 [dmenu/](dmenu/) 中的上游 5.4 源码, 由 [kit/build-dmenu.sh](kit/build-dmenu.sh) 在 `build-dmenu/` 中应用 `patch/dmenu/` 的补丁后编译. 修改 dmenu 时优先在 `patch/dmenu/` 中增加或修改补丁, 再运行 `make dmenu` 或 `make setup`.
+
+| 补丁 | 功能 |
+| --- | --- |
+| [01-fuzzymatch.diff](patch/dmenu/01-fuzzymatch.diff) | 模糊匹配, 默认启用; `dmenu -F` 可关闭 |
+| [02-fuzzyhighlight.diff](patch/dmenu/02-fuzzyhighlight.diff) | 高亮匹配字符; 可用 `-nhb`、`-nhf`、`-shb`、`-shf` 设置高亮颜色 |
+
+dwm 的 `dmenu_run` 通过 `-nhb`/`-nhf`/`-shb`/`-shf` 传入与当前配色一致的高亮颜色. 旧版发行版 dmenu 包如已安装可以移除, 默认使用 `/usr/local/bin` 中编译安装的版本.
 
 ## 窗口管理与边框
 

@@ -12,3 +12,5 @@ SG_*
 
 /build/
 /.dwm-build.*/
+/build-dmenu/
+/.dmenu-build.*/
