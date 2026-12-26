@@ -173,7 +173,7 @@ diff --git a/config.def.h b/config.def.h
 +	{ MODKEY|ControlMask,           XK_l,      setmfact,       {.f = +0.05} },
 +	{ MODKEY|ControlMask,           XK_j,      setcfact,       {.f = -0.25} },
 +	{ MODKEY|ControlMask,           XK_k,      setcfact,       {.f = +0.25} },
-+	{ MODKEY|ControlMask,           XK_o,      setcfact,       {.f =  0.00} },
++	{ MODKEY|ControlMask,           XK_o,      resetfacts,     {0} },
  	{ MODKEY,                       XK_Return, zoom,           {0} },
 -	{ MODKEY|Mod4Mask,              XK_u,      incrgaps,       {.i = +1 } },
 -	{ MODKEY|Mod4Mask|ShiftMask,    XK_u,      incrgaps,       {.i = -1 } },
@@ -276,7 +276,12 @@ diff --git a/dwm.c b/dwm.c
  enum { NetSupported, NetWMName, NetWMState, NetWMCheck,
         NetSystemTray, NetSystemTrayOP, NetSystemTrayOrientation, NetSystemTrayOrientationHorz,
         NetWMFullscreen, NetActiveWindow, NetWMWindowType,
-@@ -898,7 +898,7 @@
+@@ -241,3 +241,4 @@
+ static void setlayout(const Arg *arg);
++static void resetfacts(const Arg *arg);
+ static void setcfact(const Arg *arg);
+ static void setmfact(const Arg *arg);
+@@ -898,7 +899,7 @@
  
  	if ((w = m->ww - tw - stw - x) > bh) {
  		if (m->sel) {
@@ -285,10 +290,10 @@ diff --git a/dwm.c b/dwm.c
  			drw_text(drw, x, 0, w, bh, lrpad / 2, m->sel->name, 0);
  			if (m->sel->isfloating)
  				drw_rect(drw, x + boxs, boxs, boxw, boxw, m->sel->isfixed, 0);
-@@ -1367 +1367 @@
+@@ -1367 +1368 @@
 -	c->bw = borderpx;
 +	c->bw = strcmp(c->name, "flameshot-pin") == 0 ? 0 : borderpx;
-@@ -1807 +1807,6 @@ runautostart(void)
+@@ -1807 +1808,6 @@ runautostart(void)
 -	if ((home = getenv("HOME")) == NULL)
 +	char pid[32];
 +
@@ -296,7 +301,7 @@ diff --git a/dwm.c b/dwm.c
 +	if (setenv("DWM_PID", pid, 1) == -1)
 +		perror("dwm: setenv DWM_PID");
 +	if ((home = getenv("HOME")) == NULL)
-@@ -2010,16 +2015,13 @@
+@@ -2010,16 +2016,13 @@
  void
  fullscreen(const Arg *arg)
  {
@@ -317,7 +322,21 @@ diff --git a/dwm.c b/dwm.c
  }
  
  void
-@@ -2126,9 +2128,8 @@
+@@ -2039,2 +2042,13 @@
++void
++resetfacts(const Arg *arg)
++{
++	if (!selmon->lt[selmon->sellt]->arrange)
++		return;
++	selmon->mfact = selmon->pertag->mfacts[selmon->pertag->curtag] = mfact;
++	if (selmon->sel)
++		selmon->sel->cfact = 1.0;
++	arrange(selmon);
++}
++
+ void
+ setcfact(const Arg *arg) {
+@@ -2126,9 +2140,8 @@
  	cursor[CurMove] = drw_cur_create(drw, XC_fleur);
  	/* init appearance */
  	scheme = ecalloc(LENGTH(colors), sizeof(Clr *));
@@ -328,7 +347,7 @@ diff --git a/dwm.c b/dwm.c
  	/* init system tray */
  	updatesystray();
  	/* init bars */
-@@ -2256,8 +2257,13 @@
+@@ -2256,8 +2269,13 @@
  		selmon->sel->tags = arg->ui & TAGMASK;
  		focus(NULL);
  		arrange(selmon);
@@ -343,7 +362,7 @@ diff --git a/dwm.c b/dwm.c
  	}
  }
  
-@@ -2816,8 +2822,11 @@
+@@ -2816,8 +2834,11 @@
  		if (c == selmon->sel && wmh->flags & XUrgencyHint) {
  			wmh->flags &= ~XUrgencyHint;
  			XSetWMHints(dpy, c->win, wmh);
