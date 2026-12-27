@@ -301,28 +301,42 @@ diff --git a/dwm.c b/dwm.c
 +	if (setenv("DWM_PID", pid, 1) == -1)
 +		perror("dwm: setenv DWM_PID");
 +	if ((home = getenv("HOME")) == NULL)
-@@ -2010,16 +2016,13 @@
+@@ -1912 +1918,11 @@ sendmon(Client *c, Monitor *m)
+-	c->mon = m;
++	c->mon = m;
++	if (c->isfullscreen) {
++		int oldx = c->oldx, oldy = c->oldy, oldw = c->oldw, oldh = c->oldh;
++
++		/* resizeclient overwrites the geometry needed when leaving fullscreen. */
++		resizeclient(c, m->mx, m->my, m->mw, m->mh);
++		c->oldx = oldx;
++		c->oldy = oldy;
++		c->oldw = oldw;
++		c->oldh = oldh;
++	}
+@@ -2009,17 +2025,10 @@
+-Layout *last_layout;
  void
  fullscreen(const Arg *arg)
  {
 -	if (selmon->pertag->ltidxs[selmon->pertag->curtag][selmon->sellt] != &layouts[2]) {
-+	if (selmon->showbar) {
- 		for(last_layout = (Layout *)layouts; last_layout != selmon->lt[selmon->sellt]; last_layout++);
+-		for(last_layout = (Layout *)layouts; last_layout != selmon->lt[selmon->sellt]; last_layout++);
 -		setlayout(&((Arg) { .v = &layouts[2] }));
 -		if (selmon->showbar)
 -			togglebar(arg);
-+		setlayout(&((Arg) { .v = last_layout }));
- 	} else {
- 		setlayout(&((Arg) { .v = last_layout }));
+-	} else {
+-		setlayout(&((Arg) { .v = last_layout }));
 -		if (!selmon->showbar)
 -			togglebar(arg);
 -	}
-+	}
-+	togglebar(arg);
++	Client *c = selmon->sel;
++
++	if (c)
++		setfullscreen(c, !c->isfullscreen);
  }
  
  void
-@@ -2039,2 +2042,13 @@
+@@ -2039,2 +2048,13 @@
 +void
 +resetfacts(const Arg *arg)
 +{
@@ -336,7 +350,7 @@ diff --git a/dwm.c b/dwm.c
 +
  void
  setcfact(const Arg *arg) {
-@@ -2126,9 +2140,8 @@
+@@ -2126,9 +2146,8 @@
  	cursor[CurMove] = drw_cur_create(drw, XC_fleur);
  	/* init appearance */
  	scheme = ecalloc(LENGTH(colors), sizeof(Clr *));
@@ -347,14 +361,16 @@ diff --git a/dwm.c b/dwm.c
  	/* init system tray */
  	updatesystray();
  	/* init bars */
-@@ -2256,8 +2269,13 @@
+@@ -2256,8 +2275,15 @@
  		selmon->sel->tags = arg->ui & TAGMASK;
  		focus(NULL);
  		arrange(selmon);
 -		if(viewontag && ((arg->ui & TAGMASK) != TAGMASK))
-+		if(viewontag && ((arg->ui & TAGMASK) != TAGMASK)) {
++		if (viewontag && (arg->ui & TAGMASK) != TAGMASK) {
++			unsigned int before = selmon->seltags;
++
  			view(arg);
-+			if (restoreviewontag) {
++			if (restoreviewontag && selmon->seltags != before) {
 +				const Arg emptyarg = {0};
 +				view(&emptyarg);
 +			}
@@ -362,7 +378,7 @@ diff --git a/dwm.c b/dwm.c
  	}
  }
  
-@@ -2816,8 +2834,11 @@
+@@ -2816,8 +2842,11 @@
  		if (c == selmon->sel && wmh->flags & XUrgencyHint) {
  			wmh->flags &= ~XUrgencyHint;
  			XSetWMHints(dpy, c->win, wmh);
