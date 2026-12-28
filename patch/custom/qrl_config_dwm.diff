@@ -139,16 +139,24 @@ diff --git a/config.def.h b/config.def.h
  #define TAGKEYS(KEY,TAG) \
  	{ MODKEY,                       KEY,      view,           {.ui = 1 << TAG} }, \
  	{ MODKEY|ControlMask,           KEY,      toggleview,     {.ui = 1 << TAG} }, \
-@@ -86,6 +141,6 @@
+@@ -86,6 +141,14 @@
  
  /* commands */
  static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
 -static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_gray3, "-sb", col_cyan, "-sf", col_gray4, NULL };
 -static const char *termcmd[]  = { "st", NULL };
-+static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_white1, "-sb", col_red2, "-sf", col_white1, "-nhb", col_gray1, "-nhf", col_yellow1, "-shb", col_red2, "-shf", col_yellow1, NULL };
++static const char dmenu_sel_bg[] = "#e11d2e";
++static const char dmenu_sel_match[] = "#ffff00";
++static const char *dmenucmd[] = {
++	"dmenu_run", "-m", dmenumon, "-fn", dmenufont,
++	"-nb", col_gray1, "-nf", col_white1,
++	"-sb", dmenu_sel_bg, "-sf", col_black1,
++	"-nhb", col_gray1, "-nhf", col_yellow1,
++	"-shb", dmenu_sel_bg, "-shf", dmenu_sel_match, NULL
++};
 +static const char *termcmd[]  = { "ghostty", NULL };
  static const char scratchpadname[] = "scratchpad";
-@@ -95,7 +150,13 @@
+@@ -95,7 +158,13 @@
 -static const char *scratchpadcmd[] = { "st", "-t", scratchpadname, "-g", "120x34", NULL };
 +static const char *scratchpadcmd[] = { "ghostty", "--title=scratchpad", NULL };
  
@@ -163,7 +171,7 @@ diff --git a/config.def.h b/config.def.h
  	{ MODKEY,                       XK_p,      spawn,          {.v = dmenucmd } },
  	{ MODKEY|ShiftMask,             XK_Return, spawn,          {.v = termcmd } },
  	{ MODKEY,                       XK_grave,  togglescratch,  {.v = scratchpadcmd } },
-@@ -109,24 +170,24 @@
+@@ -109,24 +178,24 @@
 -	{ MODKEY,                       XK_h,      setmfact,       {.f = -0.05} },
 -	{ MODKEY,                       XK_l,      setmfact,       {.f = +0.05} },
 -	{ MODKEY|ShiftMask,             XK_h,      setcfact,       {.f = +0.25} },
@@ -209,13 +217,13 @@ diff --git a/config.def.h b/config.def.h
 +	// { MODKEY|Mod4Mask|ShiftMask,    XK_0,      defaultgaps,    {0} },
  	{ MODKEY,                       XK_Tab,    view,           {0} },
  	{ MODKEY|ShiftMask,             XK_c,      killclient,     {0} },
-@@ -133 +192 @@
+@@ -133 +200 @@
 -	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[0]} },
 +	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[2]} },
-@@ -135 +194 @@
+@@ -135 +202 @@
 -	{ MODKEY,                       XK_m,      setlayout,      {.v = &layouts[2]} },
 +	{ MODKEY,                       XK_m,      setlayout,      {.v = &layouts[0]} },
-@@ -151,7 +212,7 @@
+@@ -151,7 +220,7 @@
  	TAGKEYS(                        XK_7,                      6)
  	TAGKEYS(                        XK_8,                      7)
  	TAGKEYS(                        XK_9,                      8)
@@ -224,14 +232,14 @@ diff --git a/config.def.h b/config.def.h
  };
  
  /* button definitions */
-@@ -174 +236,3 @@
+@@ -174 +244,3 @@
 -/* Unmanaged windows: exact matches; NULL ignores a string field.
 +/* Exact matches before floatrules. NULL ignores a string field.
 + * input_geometry lets an interactive window float under dwm control.
 + * Menus and windows explicitly declining input remain unmanaged.
-@@ -183,0 +248 @@
+@@ -183,0 +256 @@
 +	const FloatGeometry *input_geometry;
-@@ -185,2 +250,17 @@
+@@ -185,2 +258,17 @@
 -	/* class  instance  title  state  type  transient  noinput */
 -	{ NULL,   NULL,     NULL,  NULL,  NULL, 0,         0 },
 +	/* class  instance  title  state  type  transient  noinput  input_geometry */

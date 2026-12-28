@@ -12,7 +12,7 @@
 make deps
 ```
 
-该目标安装编译工具、X11、终端、菜单、桌面组件、字体和音频后端.
+该目标安装编译工具、X11、终端、桌面组件、字体和音频后端.
 `make deps` 和 `make fonts` 通过 `yay` 从 AUR 安装霞鹜文楷. 缺少 `yay` 时会提示并跳过该字体, 继续安装官方仓库的软件包.
 
 `make fonts` 和 `make deps` 都会安装 `noto-fonts-emoji`.
@@ -37,7 +37,7 @@ make fonts
 | 通用工具 | python-pip、usbutils、xclip |
 | 锁屏 | slock |
 
-`make deps` 只安装软件包, 不启用服务或安装 dwm. dmenu 由仓库内的 dmenu 5.4 源码和 `patch/dmenu/` 补丁编译安装, 不依赖发行版 dmenu 包.
+`make deps` 只安装软件包, 不启用服务或安装 dwm. 使用 Super + P 前请单独安装带匹配高亮补丁的 [dmenu](#dmenu).
 
 ### 构建与安装
 
@@ -48,11 +48,10 @@ make setup
 ```
 
 - `make prepare` 在临时目录中复制源码, 依次应用 `patch/`、`patch/after/`、`patch/custom/` 的补丁. 全部成功后才替换项目生成的 `build/`.
-- `make prepare-dmenu` 在临时目录中复制 [dmenu/](dmenu/) 源码, 依次应用 `patch/dmenu/` 的补丁. 全部成功后才替换项目生成的 `build-dmenu/`.
-- `make` 自动准备源码并编译 `build/` 中的 dwm 和 `build-dmenu/` 中的 dmenu. 输入未变时复用已打补丁的副本, 由 Make 判断是否需要编译. 只编译 dmenu 可运行 `make dmenu`. `make clean` 清理编译产物.
+- `make` 自动准备并编译 `build/` 中的 dwm. 输入未变时复用已打补丁的副本. `make clean` 清理本项目编译产物.
 - `make setup` 编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install`. 补丁或编译失败时不会进入配置和安装阶段.
-- `make install` 只安装已编译的 dwm、dmenu、手册和适用的登录入口. 默认前缀为 `/usr/local`, 可在 [config.mk](config.mk) 中设置. 确保安装目录下的 `bin` 在登录会话的 PATH 中.
-- `sudo make uninstall` 移除 dwm、dmenu 程序、手册和内容与本项目一致的会话文件及转发脚本. 用户配置和备份保留.
+- `make install` 只安装已编译的 dwm、手册和适用的登录入口. 默认前缀为 `/usr/local`, 可在 [config.mk](config.mk) 中设置. 确保安装目录下的 `bin` 在登录会话的 PATH 中.
+- `sudo make uninstall` 移除 dwm 程序、手册和内容与本项目一致的会话文件及转发脚本. 用户配置和备份保留.
 
 旧版若已在仓库根目录应用补丁, 请先核对并保存自己的改动, 从未打补丁的源文件开始构建. 构建脚本不会还原 Git 工作区或清理未跟踪文件.
 
@@ -138,14 +137,16 @@ picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 
 ## dmenu
 
-dmenu 使用 [dmenu/](dmenu/) 中的上游 5.4 源码, 由 [kit/build-dmenu.sh](kit/build-dmenu.sh) 在 `build-dmenu/` 中应用 `patch/dmenu/` 的补丁后编译. 修改 dmenu 时优先在 `patch/dmenu/` 中增加或修改补丁, 再运行 `make dmenu` 或 `make setup`.
+dmenu 在独立仓库维护. 两个仓库可以分别构建、安装和卸载. 如果两个仓库位于同一父目录, 在 dwm 根目录执行以下命令即可单独安装 dmenu.
 
-| 补丁 | 功能 |
-| --- | --- |
-| [01-fuzzymatch.diff](patch/dmenu/01-fuzzymatch.diff) | 模糊匹配, 默认启用; `dmenu -F` 可关闭 |
-| [02-fuzzyhighlight.diff](patch/dmenu/02-fuzzyhighlight.diff) | 高亮匹配字符; 可用 `-nhb`、`-nhf`、`-shb`、`-shf` 设置高亮颜色 |
+```sh
+make -C ../dmenu
+sudo make -C ../dmenu install
+```
 
-dwm 的 `dmenu_run` 通过 `-nhb`/`-nhf`/`-shb`/`-shf` 传入与当前配色一致的高亮颜色. 旧版发行版 dmenu 包如已安装可以移除, 默认使用 `/usr/local/bin` 中编译安装的版本.
+`Super + P` 从 PATH 调用 `dmenu_run`. [dwm 配置](patch/custom/qrl_config_dwm.diff) 传入当前显示器、字体和配色. 选中项使用红底、黑字和黄色匹配字符. 直接运行 `dmenu_run` 使用 dmenu 自身的默认值.
+
+使用带模糊匹配和高亮补丁的版本. 仅支持上游参数的 dmenu 无法识别 `-nhb`、`-nhf`、`-shb` 和 `-shf`.
 
 ## 窗口管理与边框
 
