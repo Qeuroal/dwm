@@ -139,7 +139,7 @@ index ab3a84c..f169419 100644
  
  /* variables */
 +static Systray *systray = NULL;
-+static int refresh_systray_icons = 0;
++static int systray_enabled, refresh_systray_icons;
  static const char autostartblocksh[] = "autostart_blocking.sh";
  static const char autostartsh[] = "autostart.sh";
  static const char broken[] = "broken";
@@ -173,7 +173,7 @@ index ab3a84c..f169419 100644
  	while (mons)
  		cleanupmon(mons);
 +
-+	if (showsystray) {
++	if (systray_enabled) {
 +		XUnmapWindow(dpy, systray->win);
 +		XDestroyWindow(dpy, systray->win);
 +		free(systray);
@@ -191,7 +191,7 @@ index ab3a84c..f169419 100644
  	XClientMessageEvent *cme = &e->xclient;
  	Client *c = wintoclient(cme->window);
  
-+	if (showsystray && cme->window == systray->win && cme->message_type == netatom[NetSystemTrayOP]) {
++	if (systray_enabled && cme->window == systray->win && cme->message_type == netatom[NetSystemTrayOP]) {
 +		/* add systray icons */
 +		if (cme->data.l[1] == SYSTEM_TRAY_REQUEST_DOCK) {
 +			if (!(c = (Client *)calloc(1, sizeof(Client))))
@@ -279,7 +279,7 @@ index ab3a84c..f169419 100644
  	if (!m->showbar)
  		return;
  
-+	if(showsystray && m == systraytomon(m) && !systrayonleft)
++	if (m == systraytomon(m) && !systrayonleft)
 +		stw = getsystraywidth();
 +
  	/* draw status first so it can be overdrawn by tags later */
@@ -326,7 +326,7 @@ index ab3a84c..f169419 100644
  }
  
  void
-@@ -867,16 +971,38 @@ getatomprop(Client *c, Atom prop)
+@@ -867,16 +971,39 @@ getatomprop(Client *c, Atom prop)
  	unsigned long nitems, dl;
  	unsigned char *p = NULL;
  	Atom da, atom = None;
@@ -359,10 +359,11 @@ index ab3a84c..f169419 100644
 +{
 +	unsigned int w = 0;
 +	Client *i;
-+	if (showsystray)
-+		for (i = systray->icons; i; i = i->next)
-+			if (i->tags)
-+				w += i->w + systrayspacing;
++	if (!systray_enabled)
++		return 0;
++	for (i = systray->icons; i; i = i->next)
++		if (i->tags)
++			w += i->w + systrayspacing;
 +	return w ? w + systrayspacing : 1;
 +}
 +
@@ -420,7 +421,7 @@ index ab3a84c..f169419 100644
 +{
 +	Client **ii;
 +
-+	if (!showsystray || !i)
++	if (!systray_enabled || !i)
 +		return;
 +	for (ii = &systray->icons; *ii && *ii != i; ii = &(*ii)->next);
 +	if (ii)
@@ -439,7 +440,7 @@ index ab3a84c..f169419 100644
 +void
 +resizebarwin(Monitor *m) {
 +	unsigned int w = m->ww;
-+	if (showsystray && m == systraytomon(m) && !systrayonleft)
++	if (m == systraytomon(m) && !systrayonleft)
 +		w -= getsystraywidth();
 +	XMoveResizeWindow(dpy, m->barwin, m->wx, m->by, w, bh);
 +}
@@ -523,10 +524,11 @@ index ab3a84c..f169419 100644
  }
  
  void
-@@ -1572,6 +1763,10 @@ setup(void)
+@@ -1572,6 +1763,11 @@ setup(void)
  	wmatom[WMTakeFocus] = XInternAtom(dpy, "WM_TAKE_FOCUS", False);
  	netatom[NetActiveWindow] = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
  	netatom[NetSupported] = XInternAtom(dpy, "_NET_SUPPORTED", False);
++	systray_enabled = showsystray;
 +	netatom[NetSystemTray] = XInternAtom(dpy, "_NET_SYSTEM_TRAY_S0", False);
 +	netatom[NetSystemTrayOP] = XInternAtom(dpy, "_NET_SYSTEM_TRAY_OPCODE", False);
 +	netatom[NetSystemTrayOrientation] = XInternAtom(dpy, "_NET_SYSTEM_TRAY_ORIENTATION", False);
@@ -560,7 +562,7 @@ index ab3a84c..f169419 100644
  	updatebarpos(selmon);
 -	XMoveResizeWindow(dpy, selmon->barwin, selmon->wx, selmon->by, selmon->ww, bh);
 +	resizebarwin(selmon);
-+	if (showsystray) {
++	if (systray_enabled) {
 +		XWindowChanges wc;
 +		if (!selmon->showbar)
 +			wc.y = -bh;
@@ -601,18 +603,18 @@ index ab3a84c..f169419 100644
  			continue;
 -		m->barwin = XCreateWindow(dpy, root, m->wx, m->by, m->ww, bh, 0, depth,
 +		w = m->ww;
-+		if (showsystray && m == systraytomon(m))
++		if (m == systraytomon(m))
 +			w -= getsystraywidth();
 +		m->barwin = XCreateWindow(dpy, root, m->wx, m->by, w, bh, 0, depth,
  				InputOutput, visual,
  				CWOverrideRedirect|CWBackPixel|CWBorderPixel|CWColormap|CWEventMask, &wa);
  		XDefineCursor(dpy, m->barwin, cursor[CurNormal]->cursor);
-+		if (showsystray && m == systraytomon(m))
++		if (m == systraytomon(m))
 +			XMapRaised(dpy, systray->win);
  		XMapRaised(dpy, m->barwin);
  		XSetClassHint(dpy, m->barwin, &ch);
  	}
-@@ -2008,6 +2233,135 @@ updatestatus(void)
+@@ -2008,6 +2235,139 @@ updatestatus(void)
  	if (!gettextprop(root, XA_WM_NAME, stext, sizeof(stext)))
  		strcpy(stext, "dwm-"VERSION);
  	drawbar(selmon);
@@ -623,7 +625,7 @@ index ab3a84c..f169419 100644
 +void
 +updatesystrayicongeom(Client *i, int w, int h)
 +{
-+	if (i) {
++	if (systray_enabled && i) {
 +		i->h = bh;
 +		if (w == h)
 +			i->w = bh;
@@ -649,7 +651,7 @@ index ab3a84c..f169419 100644
 +	long flags;
 +	int code = 0;
 +
-+	if (!showsystray || !i || ev->atom != xatom[XembedInfo] ||
++	if (!systray_enabled || !i || ev->atom != xatom[XembedInfo] ||
 +			ev->state == PropertyDelete)
 +		return;
 +	/* Zero flags request an unmapped icon. */
@@ -680,18 +682,20 @@ index ab3a84c..f169419 100644
 +	XWindowChanges wc;
 +	Client *i;
 +	Monitor *m = systraytomon(NULL);
-+	unsigned int x = m->mx + m->mw;
-+	unsigned int sw = TEXTW(stext) - lrpad + systrayspacing;
-+	unsigned int w = 1;
++	unsigned int x, w = 1;
 +
-+	if (!showsystray)
++	if (!m)
 +		return;
++	x = m->mx + m->mw;
 +	if (systrayonleft)
-+		x -= sw + lrpad / 2;
++		x -= TEXTW(stext) - lrpad + systrayspacing + lrpad / 2;
 +	if (!systray) {
 +		/* init systray */
-+		if (!(systray = (Systray *)calloc(1, sizeof(Systray))))
-+			die("fatal: could not malloc() %u bytes\n", sizeof(Systray));
++		if (!(systray = calloc(1, sizeof *systray))) {
++			perror("dwm: unable to allocate system tray");
++			systray_enabled = 0;
++			return;
++		}
 +		wa.colormap = cmap;
 +		wa.border_pixel = 0;
 +		systray->win = XCreateWindow(dpy, root, x, m->by, w, bh, 0, depth,
@@ -710,8 +714,10 @@ index ab3a84c..f169419 100644
 +			XSync(dpy, False);
 +		} else {
 +			fprintf(stderr, "dwm: unable to obtain system tray.\n");
++			XDestroyWindow(dpy, systray->win);
 +			free(systray);
 +			systray = NULL;
++			systray_enabled = 0;
 +			return;
 +		}
 +	}
@@ -756,7 +762,7 @@ index ab3a84c..f169419 100644
 +wintosystrayicon(Window w) {
 +	Client *i = NULL;
 +
-+	if (!showsystray || !w)
++	if (!systray_enabled || !w)
 +		return i;
 +	for (i = systray->icons; i && i->win != w; i = i->next) ;
 +	return i;
@@ -765,7 +771,7 @@ index ab3a84c..f169419 100644
  Monitor *
  wintomon(Window w)
  {
-@@ -2128,6 +2489,22 @@ xerrorstart(Display *dpy, XErrorEvent *ee)
+@@ -2128,6 +2489,24 @@ xerrorstart(Display *dpy, XErrorEvent *ee)
  	return -1;
  }
  
@@ -773,6 +779,8 @@ index ab3a84c..f169419 100644
 +systraytomon(Monitor *m) {
 +	Monitor *t;
 +	int i, n;
++	if (!systray_enabled)
++		return NULL;
 +	if(!systraypinning) {
 +		if(!m)
 +			return selmon;

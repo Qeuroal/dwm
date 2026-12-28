@@ -139,16 +139,24 @@ diff --git a/config.def.h b/config.def.h
  #define TAGKEYS(KEY,TAG) \
  	{ MODKEY,                       KEY,      view,           {.ui = 1 << TAG} }, \
  	{ MODKEY|ControlMask,           KEY,      toggleview,     {.ui = 1 << TAG} }, \
-@@ -86,6 +141,6 @@
+@@ -86,6 +141,14 @@
  
  /* commands */
  static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
 -static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_gray3, "-sb", col_cyan, "-sf", col_gray4, NULL };
 -static const char *termcmd[]  = { "st", NULL };
-+static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_white1, "-sb", col_red2, "-sf", col_white1, "-nhb", col_gray1, "-nhf", col_yellow1, "-shb", col_red2, "-shf", col_yellow1, NULL };
++static const char dmenu_sel_bg[] = "#e11d2e";
++static const char dmenu_sel_match[] = "#ffff00";
++static const char *dmenucmd[] = {
++	"dmenu_run", "-m", dmenumon, "-fn", dmenufont,
++	"-nb", col_gray1, "-nf", col_white1,
++	"-sb", dmenu_sel_bg, "-sf", col_black1,
++	"-nhb", col_gray1, "-nhf", col_yellow1,
++	"-shb", dmenu_sel_bg, "-shf", dmenu_sel_match, NULL
++};
 +static const char *termcmd[]  = { "ghostty", NULL };
  static const char scratchpadname[] = "scratchpad";
-@@ -95,7 +150,13 @@
+@@ -95,7 +158,13 @@
 -static const char *scratchpadcmd[] = { "st", "-t", scratchpadname, "-g", "120x34", NULL };
 +static const char *scratchpadcmd[] = { "ghostty", "--title=scratchpad", NULL };
  
@@ -163,9 +171,17 @@ diff --git a/config.def.h b/config.def.h
  	{ MODKEY,                       XK_p,      spawn,          {.v = dmenucmd } },
  	{ MODKEY|ShiftMask,             XK_Return, spawn,          {.v = termcmd } },
  	{ MODKEY,                       XK_grave,  togglescratch,  {.v = scratchpadcmd } },
-@@ -112,21 +173,21 @@
- 	{ MODKEY|ShiftMask,             XK_l,      setcfact,       {.f = -0.25} },
- 	{ MODKEY|ShiftMask,             XK_o,      setcfact,       {.f =  0.00} },
+@@ -109,24 +178,24 @@
+-	{ MODKEY,                       XK_h,      setmfact,       {.f = -0.05} },
+-	{ MODKEY,                       XK_l,      setmfact,       {.f = +0.05} },
+-	{ MODKEY|ShiftMask,             XK_h,      setcfact,       {.f = +0.25} },
+-	{ MODKEY|ShiftMask,             XK_l,      setcfact,       {.f = -0.25} },
+-	{ MODKEY|ShiftMask,             XK_o,      setcfact,       {.f =  0.00} },
++	{ MODKEY|ControlMask,           XK_h,      setmfact,       {.f = -0.05} },
++	{ MODKEY|ControlMask,           XK_l,      setmfact,       {.f = +0.05} },
++	{ MODKEY|ControlMask,           XK_j,      setcfact,       {.f = -0.25} },
++	{ MODKEY|ControlMask,           XK_k,      setcfact,       {.f = +0.25} },
++	{ MODKEY|ControlMask,           XK_o,      resetfacts,     {0} },
  	{ MODKEY,                       XK_Return, zoom,           {0} },
 -	{ MODKEY|Mod4Mask,              XK_u,      incrgaps,       {.i = +1 } },
 -	{ MODKEY|Mod4Mask|ShiftMask,    XK_u,      incrgaps,       {.i = -1 } },
@@ -201,13 +217,13 @@ diff --git a/config.def.h b/config.def.h
 +	// { MODKEY|Mod4Mask|ShiftMask,    XK_0,      defaultgaps,    {0} },
  	{ MODKEY,                       XK_Tab,    view,           {0} },
  	{ MODKEY|ShiftMask,             XK_c,      killclient,     {0} },
-@@ -133 +192 @@
+@@ -133 +200 @@
 -	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[0]} },
 +	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[2]} },
-@@ -135 +194 @@
+@@ -135 +202 @@
 -	{ MODKEY,                       XK_m,      setlayout,      {.v = &layouts[2]} },
 +	{ MODKEY,                       XK_m,      setlayout,      {.v = &layouts[0]} },
-@@ -151,7 +212,7 @@
+@@ -151,7 +220,7 @@
  	TAGKEYS(                        XK_7,                      6)
  	TAGKEYS(                        XK_8,                      7)
  	TAGKEYS(                        XK_9,                      8)
@@ -216,14 +232,14 @@ diff --git a/config.def.h b/config.def.h
  };
  
  /* button definitions */
-@@ -174 +236,3 @@
+@@ -174 +244,3 @@
 -/* Unmanaged windows: exact matches; NULL ignores a string field.
 +/* Exact matches before floatrules. NULL ignores a string field.
 + * input_geometry lets an interactive window float under dwm control.
 + * Menus and windows explicitly declining input remain unmanaged.
-@@ -183,0 +248 @@
+@@ -183,0 +256 @@
 +	const FloatGeometry *input_geometry;
-@@ -185,2 +250,17 @@
+@@ -185,2 +258,17 @@
 -	/* class  instance  title  state  type  transient  noinput */
 -	{ NULL,   NULL,     NULL,  NULL,  NULL, 0,         0 },
 +	/* class  instance  title  state  type  transient  noinput  input_geometry */
@@ -268,7 +284,12 @@ diff --git a/dwm.c b/dwm.c
  enum { NetSupported, NetWMName, NetWMState, NetWMCheck,
         NetSystemTray, NetSystemTrayOP, NetSystemTrayOrientation, NetSystemTrayOrientationHorz,
         NetWMFullscreen, NetActiveWindow, NetWMWindowType,
-@@ -898,7 +898,7 @@
+@@ -241,3 +241,4 @@
+ static void setlayout(const Arg *arg);
++static void resetfacts(const Arg *arg);
+ static void setcfact(const Arg *arg);
+ static void setmfact(const Arg *arg);
+@@ -898,7 +899,7 @@
  
  	if ((w = m->ww - tw - stw - x) > bh) {
  		if (m->sel) {
@@ -277,10 +298,10 @@ diff --git a/dwm.c b/dwm.c
  			drw_text(drw, x, 0, w, bh, lrpad / 2, m->sel->name, 0);
  			if (m->sel->isfloating)
  				drw_rect(drw, x + boxs, boxs, boxw, boxw, m->sel->isfixed, 0);
-@@ -1367 +1367 @@
+@@ -1367 +1368 @@
 -	c->bw = borderpx;
 +	c->bw = strcmp(c->name, "flameshot-pin") == 0 ? 0 : borderpx;
-@@ -1807 +1807,6 @@ runautostart(void)
+@@ -1807 +1808,6 @@ runautostart(void)
 -	if ((home = getenv("HOME")) == NULL)
 +	char pid[32];
 +
@@ -288,28 +309,56 @@ diff --git a/dwm.c b/dwm.c
 +	if (setenv("DWM_PID", pid, 1) == -1)
 +		perror("dwm: setenv DWM_PID");
 +	if ((home = getenv("HOME")) == NULL)
-@@ -2010,16 +2015,13 @@
+@@ -1912 +1918,11 @@ sendmon(Client *c, Monitor *m)
+-	c->mon = m;
++	c->mon = m;
++	if (c->isfullscreen) {
++		int oldx = c->oldx, oldy = c->oldy, oldw = c->oldw, oldh = c->oldh;
++
++		/* resizeclient overwrites the geometry needed when leaving fullscreen. */
++		resizeclient(c, m->mx, m->my, m->mw, m->mh);
++		c->oldx = oldx;
++		c->oldy = oldy;
++		c->oldw = oldw;
++		c->oldh = oldh;
++	}
+@@ -2009,17 +2025,10 @@
+-Layout *last_layout;
  void
  fullscreen(const Arg *arg)
  {
 -	if (selmon->pertag->ltidxs[selmon->pertag->curtag][selmon->sellt] != &layouts[2]) {
-+	if (selmon->showbar) {
- 		for(last_layout = (Layout *)layouts; last_layout != selmon->lt[selmon->sellt]; last_layout++);
+-		for(last_layout = (Layout *)layouts; last_layout != selmon->lt[selmon->sellt]; last_layout++);
 -		setlayout(&((Arg) { .v = &layouts[2] }));
 -		if (selmon->showbar)
 -			togglebar(arg);
-+		setlayout(&((Arg) { .v = last_layout }));
- 	} else {
- 		setlayout(&((Arg) { .v = last_layout }));
+-	} else {
+-		setlayout(&((Arg) { .v = last_layout }));
 -		if (!selmon->showbar)
 -			togglebar(arg);
 -	}
-+	}
-+	togglebar(arg);
++	Client *c = selmon->sel;
++
++	if (c)
++		setfullscreen(c, !c->isfullscreen);
  }
  
  void
-@@ -2126,9 +2128,8 @@
+@@ -2039,2 +2048,13 @@
++void
++resetfacts(const Arg *arg)
++{
++	if (!selmon->lt[selmon->sellt]->arrange)
++		return;
++	selmon->mfact = selmon->pertag->mfacts[selmon->pertag->curtag] = mfact;
++	if (selmon->sel)
++		selmon->sel->cfact = 1.0;
++	arrange(selmon);
++}
++
+ void
+ setcfact(const Arg *arg) {
+@@ -2126,9 +2146,8 @@
  	cursor[CurMove] = drw_cur_create(drw, XC_fleur);
  	/* init appearance */
  	scheme = ecalloc(LENGTH(colors), sizeof(Clr *));
@@ -320,14 +369,16 @@ diff --git a/dwm.c b/dwm.c
  	/* init system tray */
  	updatesystray();
  	/* init bars */
-@@ -2256,8 +2257,13 @@
+@@ -2256,8 +2275,15 @@
  		selmon->sel->tags = arg->ui & TAGMASK;
  		focus(NULL);
  		arrange(selmon);
 -		if(viewontag && ((arg->ui & TAGMASK) != TAGMASK))
-+		if(viewontag && ((arg->ui & TAGMASK) != TAGMASK)) {
++		if (viewontag && (arg->ui & TAGMASK) != TAGMASK) {
++			unsigned int before = selmon->seltags;
++
  			view(arg);
-+			if (restoreviewontag) {
++			if (restoreviewontag && selmon->seltags != before) {
 +				const Arg emptyarg = {0};
 +				view(&emptyarg);
 +			}
@@ -335,7 +386,7 @@ diff --git a/dwm.c b/dwm.c
  	}
  }
  
-@@ -2816,8 +2822,11 @@
+@@ -2816,8 +2842,11 @@
  		if (c == selmon->sel && wmh->flags & XUrgencyHint) {
  			wmh->flags &= ~XUrgencyHint;
  			XSetWMHints(dpy, c->win, wmh);

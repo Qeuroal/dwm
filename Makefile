@@ -6,7 +6,6 @@ include config.mk
 .PHONY: all clean dist \
 	install uninstall \
 	prepare setup \
-	prepare-dmenu dmenu \
 	fonts deps productivity update_deps ud \
 	help \
 	gm gitmerge
@@ -24,20 +23,13 @@ SESSION_EXEC = s|^Exec=.*|Exec=$(PREFIX)/bin/dwm-session|
 
 ifeq ($(wildcard .dwm-inputs),)
 .PHONY: dwm
-DMENU_VERSION = $(shell sed -n 's/^VERSION = //p' dmenu/config.mk)
-all: dwm dmenu
+all: dwm
 
 dwm: prepare
 	@test ! -d build || $(MAKE) -C build -f ../Makefile dwm
 
-dmenu: prepare-dmenu
-	@$(MAKE) -C build-dmenu all
-
 prepare:
 	bash kit/build.sh
-
-prepare-dmenu:
-	bash kit/build-dmenu.sh
 
 else
 # The submake reads the patched config.mk in build/.
@@ -56,28 +48,18 @@ endif
 
 clean:
 	@if test -f build/.dwm-inputs && ! test -L build; then rm -rf build; fi
-	@if test -f build-dmenu/.dmenu-inputs && ! test -L build-dmenu; then rm -rf build-dmenu; fi
 	rm -f dwm-${VERSION}.tar.gz
 
 dist:
 	tar --exclude='*.orig' --transform='s,^,dwm-${VERSION}/,' -czf dwm-${VERSION}.tar.gz \
 		LICENSE Makefile README README.md config.def.h config.mk dwm.1 drw.h util.h ${SRC} \
-		dwm.png transient.c dwm.desktop dmenu kit dotfiles patch
+		dwm.png transient.c dwm.desktop kit dotfiles patch
 
 install:
 	@test -x build/dwm || { echo 'Run make first.' >&2; exit 1; }
-	@test -x build-dmenu/dmenu || { echo 'Run make dmenu first.' >&2; exit 1; }
 	install -Dm755 build/dwm "${DESTDIR}${PREFIX}/bin/dwm"
 	install -Dm644 build/dwm.1 "${DESTDIR}${MANPREFIX}/man1/dwm.1"
 	sed -i "s/VERSION/${VERSION}/g" "${DESTDIR}${MANPREFIX}/man1/dwm.1"
-	install -Dm755 build-dmenu/dmenu "${DESTDIR}${PREFIX}/bin/dmenu"
-	install -Dm755 build-dmenu/dmenu_path "${DESTDIR}${PREFIX}/bin/dmenu_path"
-	install -Dm755 build-dmenu/dmenu_run "${DESTDIR}${PREFIX}/bin/dmenu_run"
-	install -Dm755 build-dmenu/stest "${DESTDIR}${PREFIX}/bin/stest"
-	install -Dm644 build-dmenu/dmenu.1 "${DESTDIR}${MANPREFIX}/man1/dmenu.1"
-	install -Dm644 build-dmenu/stest.1 "${DESTDIR}${MANPREFIX}/man1/stest.1"
-	sed -i "s/VERSION/${DMENU_VERSION}/g" \
-		"${DESTDIR}${MANPREFIX}/man1/dmenu.1" "${DESTDIR}${MANPREFIX}/man1/stest.1"
 ifeq ($(HAS_DM),yes)
 	install -Dm755 kit/dwm-session "$(SESSION_LAUNCHER)"
 	install -Dm644 dwm.desktop "$(SESSION_FILE)"
@@ -86,9 +68,6 @@ endif
 
 uninstall:
 	rm -f "${DESTDIR}${PREFIX}/bin/dwm" "${DESTDIR}${MANPREFIX}/man1/dwm.1"
-	rm -f "${DESTDIR}${PREFIX}/bin/dmenu" "${DESTDIR}${PREFIX}/bin/dmenu_path" \
-		"${DESTDIR}${PREFIX}/bin/dmenu_run" "${DESTDIR}${PREFIX}/bin/stest" \
-		"${DESTDIR}${MANPREFIX}/man1/dmenu.1" "${DESTDIR}${MANPREFIX}/man1/stest.1"
 	@if sed '$(SESSION_EXEC)' dwm.desktop | cmp -s - "$(SESSION_FILE)"; then \
 		rm -f "$(SESSION_FILE)"; \
 	fi
@@ -117,14 +96,12 @@ help:
 	@printf '\n%s\n' '项目配置'
 	@printf '  %-20s %s\n' \
 		'prepare' '在 build/ 中准备源码并应用补丁' \
-		'prepare-dmenu' '在 build-dmenu/ 中准备 dmenu 源码并应用补丁' \
-		'dmenu' '编译 build-dmenu/ 中的 dmenu' \
 		'setup' '编译成功后配置用户环境, 再执行 sudo make install'
 	@printf '\n%s\n' 'dwm 自带目标'
 	@printf '  %-20s %s\n' \
 		'clean' '删除编译产物和源码压缩包' \
-		'install' '安装已编译的 dwm、dmenu、手册页和适用的登录入口' \
-		'uninstall' '卸载 dwm、dmenu、手册页和本项目的登录入口'
+		'install' '安装已编译的 dwm、手册页和适用的登录入口' \
+		'uninstall' '卸载 dwm、手册页和本项目的登录入口'
 	@printf '\n%s\n' '维护'
 	@printf '  %-20s %s\n' \
 		'update_deps (ud)' '更新已安装的 Clash Verge 服务' \
