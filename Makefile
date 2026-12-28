@@ -3,8 +3,8 @@
 
 include config.mk
 
-.PHONY: all clean dist \
-	install uninstall \
+.PHONY: all clean dist require-dmenu check-dwm check-dmenu \
+	install install-dwm install-dmenu uninstall uninstall-dwm uninstall-dmenu \
 	prepare setup \
 	fonts deps productivity update_deps ud \
 	help \
@@ -13,17 +13,33 @@ include config.mk
 SRC = drw.c dwm.c util.c
 OBJ = ${SRC:.c=.o}
 
-# Check the boot configuration only for setup and install.
-ifneq ($(filter setup install,$(MAKECMDGOALS)),)
+# Only dwm installs a login session.
+ifneq ($(filter setup install install-dwm,$(MAKECMDGOALS)),)
 override HAS_DM := $(shell sh kit/display-manager.sh && echo yes || echo no)
 endif
+# Keep relative staging paths rooted here when invoking make -C dmenu.
+ifneq ($(DESTDIR),)
+ifeq ($(filter /%,$(DESTDIR)),)
+override DESTDIR := $(CURDIR)/$(DESTDIR)
+endif
+endif
+INSTALL_PATHS = DESTDIR="$(DESTDIR)" PREFIX="$(PREFIX)" MANPREFIX="$(MANPREFIX)"
 SESSION_FILE = $(DESTDIR)/usr/share/xsessions/dwm.desktop
 SESSION_LAUNCHER = $(DESTDIR)$(PREFIX)/bin/dwm-session
 SESSION_EXEC = s|^Exec=.*|Exec=$(PREFIX)/bin/dwm-session|
 
 ifeq ($(wildcard .dwm-inputs),)
-.PHONY: dwm
-all: dwm
+.PHONY: dwm dmenu
+all: dmenu dwm
+
+require-dmenu:
+	@test -f dmenu/Makefile || { \
+		echo 'Missing dmenu submodule. Run git submodule update --init -- dmenu' >&2; exit 1; \
+	}
+
+# With -n the submodule would enter build/ without running its prepare step.
+dmenu: require-dmenu
+	$(if $(findstring n,$(firstword -$(MAKEFLAGS))),echo )$(MAKE) -C dmenu all
 
 dwm: prepare
 	@test ! -d build || $(MAKE) -C build -f ../Makefile dwm
@@ -49,14 +65,37 @@ endif
 clean:
 	@if test -f build/.dwm-inputs && ! test -L build; then rm -rf build; fi
 	rm -f dwm-${VERSION}.tar.gz
+	@if test -f dmenu/Makefile; then $(MAKE) -C dmenu clean; fi
 
 dist:
 	tar --exclude='*.orig' --transform='s,^,dwm-${VERSION}/,' -czf dwm-${VERSION}.tar.gz \
 		LICENSE Makefile README README.md config.def.h config.mk dwm.1 drw.h util.h ${SRC} \
 		dwm.png transient.c dwm.desktop kit dotfiles patch
 
-install:
-	@test -x build/dwm || { echo 'Run make first.' >&2; exit 1; }
+check-dwm:
+	@test -x build/dwm && test -f build/dwm && test -f build/dwm.1 || \
+		{ echo 'Missing dwm artifacts. Run make dwm first.' >&2; exit 1; }
+ifeq ($(HAS_DM),yes)
+	@test -f kit/dwm-session && test -f dwm.desktop || \
+		{ echo 'Missing kit/dwm-session or dwm.desktop.' >&2; exit 1; }
+endif
+
+check-dmenu: require-dmenu
+	@for file in dmenu dmenu_path dmenu_run stest dmenu.1 stest.1; do \
+		test -f "dmenu/build/$$file" || \
+			{ echo "Missing dmenu/build/$$file. Run make dmenu first." >&2; exit 1; }; \
+	done
+	@test -x dmenu/build/dmenu && test -x dmenu/build/stest || \
+		{ echo 'Missing dmenu executables. Run make dmenu first.' >&2; exit 1; }
+
+# Both checks must finish before either installer starts, even with make -j.
+install: check-dmenu check-dwm
+	$(MAKE) install-dwm install-dmenu
+
+install-dmenu: check-dmenu
+	$(MAKE) -C dmenu install $(INSTALL_PATHS)
+
+install-dwm: check-dwm
 	install -Dm755 build/dwm "${DESTDIR}${PREFIX}/bin/dwm"
 	install -Dm644 build/dwm.1 "${DESTDIR}${MANPREFIX}/man1/dwm.1"
 	sed -i "s/VERSION/${VERSION}/g" "${DESTDIR}${MANPREFIX}/man1/dwm.1"
@@ -66,7 +105,13 @@ ifeq ($(HAS_DM),yes)
 	sed -i '$(SESSION_EXEC)' "$(SESSION_FILE)"
 endif
 
-uninstall:
+uninstall: uninstall-dmenu
+	$(MAKE) uninstall-dwm
+
+uninstall-dmenu: require-dmenu
+	$(MAKE) -C dmenu uninstall $(INSTALL_PATHS)
+
+uninstall-dwm:
 	rm -f "${DESTDIR}${PREFIX}/bin/dwm" "${DESTDIR}${MANPREFIX}/man1/dwm.1"
 	@if sed '$(SESSION_EXEC)' dwm.desktop | cmp -s - "$(SESSION_FILE)"; then \
 		rm -f "$(SESSION_FILE)"; \
@@ -74,7 +119,7 @@ uninstall:
 	@if cmp -s kit/dwm-session "$(SESSION_LAUNCHER)"; then rm -f "$(SESSION_LAUNCHER)"; fi
 
 # Keep sudo from running when GNU Make previews this recipe with -n.
-SETUP_INSTALL = $(if $(DESTDIR),,sudo )$(MAKE) install
+SETUP_INSTALL = $(if $(DESTDIR),,sudo )$(MAKE) install $(INSTALL_PATHS)
 
 setup: all
 	bash kit/configure.sh $(HAS_DM)
@@ -86,22 +131,30 @@ help:
 		'' \
 		'首次使用建议' \
 		'  1. 首次安装先运行 make deps. 缺少 yay 时会跳过 AUR 包.' \
-		'  2. 运行 make setup 编译、配置并安装.' \
-		'  3. 按需运行 make productivity 安装桌面应用.'
+		'  2. 运行 git submodule update --init -- dmenu 初始化子模块.' \
+		'  3. 运行 make setup 编译、配置并安装 dwm 和 dmenu.' \
+		'  4. 按需运行 make productivity 安装桌面应用.'
 	@printf '\n%s\n' '依赖与桌面应用'
 	@printf '  %-20s %s\n' \
 		'deps' '安装编译工具、X11、桌面组件、音频和字体' \
 		'fonts' '只安装字体' \
 		'productivity' '安装常用桌面应用, 如截图工具、文件管理器和 WPS'
-	@printf '\n%s\n' '项目配置'
+	@printf '\n%s\n' '构建与配置'
 	@printf '  %-20s %s\n' \
-		'prepare' '在 build/ 中准备源码并应用补丁' \
-		'setup' '编译成功后配置用户环境, 再执行 sudo make install'
-	@printf '\n%s\n' 'dwm 自带目标'
+		'all (默认)' '编译 dwm 和 dmenu, 不自动更新子模块' \
+		'dwm' '仅编译 dwm, 无需 dmenu 子模块' \
+		'dmenu' '仅编译 dmenu' \
+		'prepare' '在 build/ 中准备 dwm 源码并应用补丁' \
+		'setup' '两者编译成功后配置用户环境, 再安装两者' \
+		'clean' '清理 dwm 和已初始化的 dmenu 的构建产物'
+	@printf '\n%s\n' '安装与卸载'
 	@printf '  %-20s %s\n' \
-		'clean' '删除编译产物和源码压缩包' \
-		'install' '安装已编译的 dwm、手册页和适用的登录入口' \
-		'uninstall' '卸载 dwm、手册页和本项目的登录入口'
+		'install' '检查并安装已编译的 dwm 和 dmenu' \
+		'install-dwm' '仅安装 dwm、手册页和适用的登录入口' \
+		'install-dmenu' '仅安装 dmenu、配套程序和手册页' \
+		'uninstall' '卸载 dwm 和 dmenu' \
+		'uninstall-dwm' '仅卸载 dwm、手册页和本项目的登录入口' \
+		'uninstall-dmenu' '仅卸载 dmenu、配套程序和手册页'
 	@printf '\n%s\n' '维护'
 	@printf '  %-20s %s\n' \
 		'update_deps (ud)' '更新已安装的 Clash Verge 服务' \

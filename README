@@ -13,9 +13,28 @@ Installation
 Edit config.mk to match your local setup (dwm is installed into
 the /usr/local namespace by default).
 
-Run make to build in build/. On Arch Linux and Manjaro, run
-make setup as your normal user to build, configure and install dwm.
-See README.md for configuration backups and session selection.
+From a Git checkout, initialize the pinned dmenu submodule before
+building both programs. Skip the first command if you cloned with
+--recurse-submodules. On Arch Linux and Manjaro, run these commands
+as your normal user to build, configure and install both programs.
+
+    git submodule update --init -- dmenu
+    make setup
+
+To build both programs without configuring or installing them, run
+make after initializing the submodule. Builds never fetch updates.
+
+The archive produced by make dist contains dwm only. It has no Git
+metadata or dmenu submodule. From the extracted directory, run
+
+    make dwm
+    sudo make install-dwm
+
+These commands also work in a Git checkout without dmenu. They leave
+user configuration untouched. To set up the login session automatically,
+use make setup in a Git checkout with dmenu initialized. Super+P requires
+dmenu with match highlighting. See README.md for details on dmenu,
+configuration backups and session selection.
 
 
 Running dwm
