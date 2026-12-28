@@ -1,3 +1,4 @@
 [submodule "dmenu"]
 	path = dmenu
 	url = https://github.com/Qeuroal/dmenu.git
+	branch = dev

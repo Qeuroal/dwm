@@ -6,6 +6,7 @@ include config.mk
 .PHONY: all clean clean-dwm clean-dmenu dist require-dmenu check-dwm check-dmenu \
 	install install-dwm install-dmenu uninstall uninstall-dwm uninstall-dmenu \
 	prepare setup setup-dwm setup-dmenu \
+	sub-status sub-update sub-upgrade check-submodules \
 	fonts deps productivity update_deps ud \
 	help \
 	gm gitmerge
@@ -151,6 +152,48 @@ setup setup-dwm:
 setup-dmenu: dmenu
 	$(SETUP_INSTALL)
 
+# A leading minus marks an uninitialized submodule.
+sub-status:
+	@echo 'Pinned commits (- = not initialized)'
+	@git submodule status --cached --recursive
+	@echo 'Current commits and local changes'
+	@git submodule foreach --quiet --recursive ' \
+		printf "%s " "$$displaypath"; \
+		git rev-parse --verify HEAD && git status --short --untracked-files=normal'
+
+# Check every checkout before switching any. Inspect nested worktrees
+# separately so an unstaged version change can be rolled back.
+check-submodules:
+	@test -e .git && test -f .gitmodules || { echo 'A dwm Git checkout is required.' >&2; exit 1; }
+	@git submodule foreach --quiet --recursive ' \
+		changes=$$(git status --porcelain --untracked-files=normal --ignore-submodules=all) || exit 1; \
+		if test -n "$$changes" || ! git diff --cached --quiet --ignore-submodules=none; then \
+			echo "Local changes in $$displaypath. Run make sub-status first." >&2; exit 1; \
+		fi'
+
+sub-update: check-submodules
+	@if git submodule status --recursive | grep -q "^-"; then \
+		git submodule update --init --recursive --checkout -- .; \
+	else \
+		git submodule update --recursive --checkout --no-fetch -- . 2>/dev/null || \
+			git submodule update --init --recursive --checkout -- .; \
+	fi
+
+# Initialize only missing children in each parent. Keep existing checkouts
+# in place until all branches in the current submodule tree have fetched.
+sub-upgrade: check-submodules
+	@init_missing='git submodule status | while IFS= read -r entry; do \
+		case "$$entry" in -*) \
+			git --literal-pathspecs submodule update --init --checkout -- "$${entry#* }" || exit 1 ;; \
+		esac; \
+	done'; \
+	sh -c "$$init_missing" && git submodule foreach --quiet --recursive "$$init_missing"
+	@git submodule foreach --recursive ' \
+		branch=$$(git config -f "$$toplevel/.gitmodules" --default "" --get "submodule.$$name.branch") || exit 1; \
+		ref=$${branch:+refs/heads/$$branch}; \
+		git fetch --no-recurse-submodules origin "$${ref:-HEAD}"'
+	@git submodule foreach --recursive 'git switch --detach FETCH_HEAD'
+
 help:
 	@printf '%s\n' \
 		'用法  make <目标> [变量=值]' \
@@ -184,6 +227,11 @@ help:
 		'uninstall' '卸载 dwm 和 dmenu' \
 		'uninstall-dwm' '仅卸载 dwm、手册页和本项目的登录入口' \
 		'uninstall-dmenu' '仅卸载 dmenu、配套程序和手册页'
+	@printf '\n%s\n' 'Git 子模块 (含嵌套子模块, 仅管理源码版本)'
+	@printf '  %-20s %s\n' \
+		'sub-status' '离线查看所有子模块的锁定版本、当前版本和本地修改' \
+		'sub-update' '将所有子模块初始化或同步到各自父仓库锁定的版本' \
+		'sub-upgrade' '按升级前各级 .gitmodules 指定的分支升级子模块, 不暂存或提交'
 	@printf '\n%s\n' '维护'
 	@printf '  %-20s %s\n' \
 		'update_deps (ud)' '更新已安装的 Clash Verge 服务' \

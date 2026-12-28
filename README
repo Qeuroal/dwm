@@ -20,9 +20,21 @@ from a Git checkout to build, configure and install both programs.
 
 Run make to build both programs without installing them, or make dmenu
 to build just dmenu. Both builds and their setup targets fetch the pinned
-dmenu commit if the submodule is missing. Existing checkouts are left
-at their current version. To sync one after updating dwm, run
-git submodule update --init -- dmenu.
+dmenu commit if the submodule is missing. Existing checkouts stay at
+their current version.
+
+Run make sub-status to compare all submodules, including nested ones,
+with the commits recorded in their respective parent indexes. Run make
+sub-update to restore those commits, or make sub-upgrade to try the
+latest commit on each submodule's branch in its parent's .gitmodules.
+For example, dmenu tracks dev. If no branch is specified, the remote's
+default branch is used. Both commands check for local changes first.
+Neither stages new pointers, builds programs or installs them.
+
+The upgrade initializes only missing submodules and fetches all target
+branches before switching existing checkouts. It reads nested branch
+settings before switching parents. If a new parent version changes a
+child's branch, review the change and run make sub-upgrade again.
 
 To deploy one program, run make setup-dwm or make setup-dmenu as
 your normal user. Each command builds and installs only that program.

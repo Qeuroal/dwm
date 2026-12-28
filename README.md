@@ -164,28 +164,47 @@ picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 圆角仅应用于有边框、受管理、非全屏的普通窗口. 单窗口或单片布局去掉边框时没有圆角.
 通知由 dunst 显示, libnotify 仅提供发送工具.
 
+## Git 子模块
+
+在 dwm 的 Git 工作区根目录执行以下命令. 它们只管理源码版本, 不编译或安装程序.
+
+| 命令 | 作用 | 联网 |
+| --- | --- | --- |
+| `make sub-status` | 查看各子模块的锁定版本、当前版本和本地修改 | 否 |
+| `make sub-update` | 初始化子模块并同步到各自父仓库暂存区记录的提交 | 按需 |
+| `make sub-upgrade` | 按升级前各级 `.gitmodules` 指定的分支升级子模块 | 是 |
+
+状态输出中的 `-` 表示尚未初始化, `+` 表示当前版本与锁定版本不同. 后两个命令均可首次初始化子模块. 切换前会检查所有已检出的子模块. 如果有已暂存、未暂存或未跟踪的文件改动, 整个操作会停止.
+
+### 维护者升级子模块
+
+每个子模块的升级分支由其父仓库的 `.gitmodules` 中对应的 `branch` 指定. 例如 dmenu 跟踪 `dev`, 其他子模块可以跟踪 `main` 或 `release`.
+未指定分支时使用 `origin` 的默认分支. 指定的分支不存在时, 升级会报错并停止.
+
+1. 运行 `make sub-upgrade`. 命令只初始化缺失的子模块, 等所有目标分支获取成功后再切换版本. 获取失败时已有模块保留原版本, 新初始化的模块保留锁定版本.
+2. 运行 `make sub-status` 对比版本, 分别编译和验证需要更新的模块.
+3. 验证通过后在对应父仓库暂存并提交新引用. 例如更新 dmenu 时, 在 dwm 根目录运行 `git add dmenu`.
+
+暂存前可运行 `make sub-update` 恢复原锁定版本. 暂存新引用后, 该命令会使用新的暂存版本. 如果已安装试用版本, 回退源码后还需重新编译安装.
+
+三个命令都会递归处理嵌套子模块. 升级只读取切换前的配置. 如果父模块的新版本将子模块的分支从 `main` 改为 `release`, 本次仍使用 `main`.
+检查父模块的新配置后, 再运行一次 `make sub-upgrade` 即可按 `release` 升级.
+
 ## dmenu
 
-[dmenu](https://github.com/Qeuroal/dmenu) 在独立仓库维护. dwm 通过 Git 子模块 `dmenu/` 固定源码版本, 从根目录调用子模块自己的 Makefile. 只构建、安装或卸载 dwm 时无需初始化子模块.
+[dmenu](https://github.com/Qeuroal/dmenu) 独立维护. 子模块 `dmenu/` 和单独克隆的 `../dmenu/` 是两个工作区.
+dwm 通过子模块固定源码版本, 从根目录调用其 Makefile. 只构建、安装或卸载 dwm 时无需初始化子模块.
 
-更新 dwm 后, 如果子模块已初始化且 dwm 记录的提交发生变化, 先保存子模块内的本地修改, 再在 dwm 根目录同步并安装新版本.
+更新 dwm 后, 可以先同步所有子模块, 再单独部署 dmenu.
 
 ```sh
-git submodule update --init -- dmenu
+make sub-update
 make setup-dmenu
 ```
 
 `Super + P` 从 PATH 调用 `dmenu_run`. [dwm 配置](patch/custom/qrl_config_dwm.diff) 传入当前显示器、字体和配色. 选中项使用红底、黑字和黄色匹配字符. 直接运行 `dmenu_run` 使用 dmenu 自身的默认值.
 
 使用带模糊匹配和高亮补丁的版本. 仅支持上游参数的 dmenu 无法识别 `-nhb`、`-nhf`、`-shb` 和 `-shf`.
-
-### 更新 dmenu 版本
-
-子模块 `dmenu/` 和单独克隆的 `../dmenu/` 是两个工作区. 在独立仓库发布新版本后, 按需在 dwm 根目录更新引用.
-
-1. 运行 `git -C dmenu fetch origin` 获取新提交.
-2. 运行 `git -C dmenu switch --detach <提交号>` 选定版本.
-3. 验证后运行 `git add dmenu`, 随 dwm 一起提交新的引用.
 
 ## 窗口管理与边框
 
