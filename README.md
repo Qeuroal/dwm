@@ -137,16 +137,27 @@ picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 
 ## dmenu
 
-dmenu 在独立仓库维护. 两个仓库可以分别构建、安装和卸载. 如果两个仓库位于同一父目录, 在 dwm 根目录执行以下命令即可单独安装 dmenu.
+[dmenu](https://github.com/Qeuroal/dmenu) 在独立仓库维护. dwm 通过 Git 子模块 `dmenu/` 固定使用经过验证的提交. 两者分别构建、安装和卸载. 只构建 dwm 时无需初始化子模块.
+
+新克隆 dwm 时可在 `git clone` 中加上 `--recurse-submodules`. 已有工作区或更新 dwm 后, 在 dwm 根目录同步子模块并安装 dmenu.
 
 ```sh
-make -C ../dmenu
-sudo make -C ../dmenu install
+git submodule update --init -- dmenu
+make -C dmenu
+sudo make -C dmenu install
 ```
 
 `Super + P` 从 PATH 调用 `dmenu_run`. [dwm 配置](patch/custom/qrl_config_dwm.diff) 传入当前显示器、字体和配色. 选中项使用红底、黑字和黄色匹配字符. 直接运行 `dmenu_run` 使用 dmenu 自身的默认值.
 
 使用带模糊匹配和高亮补丁的版本. 仅支持上游参数的 dmenu 无法识别 `-nhb`、`-nhf`、`-shb` 和 `-shf`.
+
+### 更新 dmenu 版本
+
+子模块 `dmenu/` 和单独克隆的 `../dmenu/` 是两个工作区. 在独立仓库发布新版本后, 按需在 dwm 根目录更新引用.
+
+1. 运行 `git -C dmenu fetch origin` 获取新提交.
+2. 运行 `git -C dmenu switch --detach <提交号>` 选定版本.
+3. 验证后运行 `git add dmenu`, 随 dwm 一起提交新的引用.
 
 ## 窗口管理与边框
 
