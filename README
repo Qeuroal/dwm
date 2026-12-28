@@ -13,9 +13,45 @@ Installation
 Edit config.mk to match your local setup (dwm is installed into
 the /usr/local namespace by default).
 
-Run make to build in build/. On Arch Linux and Manjaro, run
-make setup as your normal user to build, configure and install dwm.
-See README.md for configuration backups and session selection.
+On Arch Linux and Manjaro, run this command as your normal user
+from a Git checkout to build, configure and install both programs.
+
+    make setup
+
+Run make to build both programs without installing them, or make dmenu
+to build just dmenu. Both builds and their setup targets fetch the pinned
+dmenu commit if the submodule is missing. Existing checkouts stay at
+their current version.
+
+Run make sub-status to compare all submodules, including nested ones,
+with the commits recorded in their respective parent indexes. Run make
+sub-update to restore those commits, or make sub-upgrade to try the
+latest commit on each submodule's branch in its parent's .gitmodules.
+For example, dmenu tracks dev. If no branch is specified, the remote's
+default branch is used. Both commands check for local changes first.
+Neither stages new pointers, builds programs or installs them.
+
+The upgrade initializes only missing submodules and fetches all target
+branches before switching existing checkouts. It reads nested branch
+settings before switching parents. If a new parent version changes a
+child's branch, review the change and run make sub-upgrade again.
+
+To deploy one program, run make setup-dwm or make setup-dmenu as
+your normal user. Each command builds and installs only that program.
+Only setup-dwm configures the dwm session. Use make clean-dwm or
+make clean-dmenu to remove just that project's build files and archive.
+
+The archive produced by make dist contains dwm only. It has no Git
+metadata or dmenu submodule. From the extracted directory, run
+
+    make dwm
+    sudo make install-dwm
+
+These commands leave user configuration untouched. On Arch Linux and
+Manjaro, you can run make setup-dwm instead to configure the session
+as well. Keep the extracted directory in place because the configuration
+links to files there. Super+P requires dmenu with match highlighting.
+See README.md for details on dmenu, configuration backups and sessions.
 
 
 Running dwm

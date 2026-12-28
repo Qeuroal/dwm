@@ -37,33 +37,62 @@ make fonts
 | 通用工具 | python-pip、usbutils、xclip |
 | 锁屏 | slock |
 
-`make deps` 只安装软件包, 不启用服务或安装 dwm. 使用 Super + P 前请单独安装带匹配高亮补丁的 [dmenu](#dmenu).
+`make deps` 只安装软件包, 不启用服务或安装 dwm 和 dmenu.
 
 ### 构建与安装
 
-在仓库根目录以普通用户运行以下命令. 只有系统安装阶段需要 sudo.
+从 Git 克隆的工作区可以一起安装 dwm 和 dmenu. 使用 `make dist` 生成的源码包时, 请直接按[源码包安装说明](#从源码包安装-dwm)操作.
+
+#### 从 Git 工作区安装
+
+安装依赖后, 在仓库根目录以普通用户运行以下命令. 只有系统安装阶段需要 sudo.
 
 ```sh
 make setup
 ```
 
-- `make prepare` 在临时目录中复制源码, 依次应用 `patch/`、`patch/after/`、`patch/custom/` 的补丁. 全部成功后才替换项目生成的 `build/`.
-- `make` 自动准备并编译 `build/` 中的 dwm. 输入未变时复用已打补丁的副本. `make clean` 清理本项目编译产物.
-- `make setup` 编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install`. 补丁或编译失败时不会进入配置和安装阶段.
-- `make install` 只安装已编译的 dwm、手册和适用的登录入口. 默认前缀为 `/usr/local`, 可在 [config.mk](config.mk) 中设置. 确保安装目录下的 `bin` 在登录会话的 PATH 中.
-- `sudo make uninstall` 移除 dwm 程序、手册和内容与本项目一致的会话文件及转发脚本. 用户配置和备份保留.
+`make`、`make dmenu`、`make setup` 和 `make setup-dmenu` 在 [dmenu 子模块](#dmenu) 尚未初始化时自动拉取 dwm 记录的提交. 首次拉取需要能访问子模块仓库. 已初始化时直接使用本地源码, 保留当前版本和本地修改.
+
+`make setup` 在 dwm 和 dmenu 都编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install` 安装两者. 拉取、打补丁或编译失败时, 不进入配置和安装阶段.
+
+| 操作 | 两个项目 | 仅 dwm | 仅 dmenu |
+| --- | --- | --- | --- |
+| 编译 | `make` | `make dwm` | `make dmenu` |
+| 一键部署 | `make setup` | `make setup-dwm` | `make setup-dmenu` |
+| 安装已有构建产物 | `sudo make install` | `sudo make install-dwm` | `sudo make install-dmenu` |
+| 卸载 | `sudo make uninstall` | `sudo make uninstall-dwm` | `sudo make uninstall-dmenu` |
+| 清理构建产物 | `make clean` | `make clean-dwm` | `make clean-dmenu` |
+
+- `make` 只编译, 不配置用户环境或安装程序. 只需编译 dwm 时运行 `make dwm`, 无需下载 dmenu.
+- 以普通用户运行一键部署命令. `make setup-dwm` 编译 dwm、配置当前用户并安装 dwm, 无需 dmenu 子模块. `make setup-dmenu` 只编译和安装 dmenu, 不运行 dwm 的用户配置脚本.
+- `make prepare` 在临时目录中复制 dwm 源码, 依次应用 `patch/`、`patch/after/`、`patch/custom/` 的补丁. 全部成功后才替换项目生成的 `build/`. dmenu 由子模块自己的 Makefile 编译到 `dmenu/build/`.
+- 安装前请先编译. `make install` 在写入前检查两个项目的安装文件, 不自动重新编译. 更新源码、补丁或子模块后需重新编译安装.
+- 默认安装前缀为 `/usr/local`. 两个项目共用根目录的 `PREFIX`、`MANPREFIX` 和 `DESTDIR`. 在仓库根目录运行 `make install DESTDIR=stage PREFIX=/usr` 可将两者暂存到 `stage/`, 不配置用户环境.
+- 清理命令删除对应项目的构建产物和源码归档, 保留已安装的程序. 未初始化子模块时, `make clean` 跳过 dmenu.
+- 卸载保留用户配置和备份. dwm 仅移除内容与本项目一致的会话文件及转发脚本.
 
 旧版若已在仓库根目录应用补丁, 请先核对并保存自己的改动, 从未打补丁的源文件开始构建. 构建脚本不会还原 Git 工作区或清理未跟踪文件.
+
+#### 从源码包安装 dwm
+
+`make dist` 只打包 dwm, 不含 Git 元数据和 dmenu 子模块. 解压后进入源码目录, 使用独立目标编译和安装 dwm.
+
+```sh
+make dwm
+sudo make install-dwm
+```
+
+以上两步保留现有用户配置. 在 Arch Linux 或 Manjaro 上, 如需同时配置登录会话, 可以改用 `make setup-dwm` 一步完成. 用户配置会链接到解压目录, 请保留该目录. 默认的 `make` 和 `make setup` 需要 dmenu 子模块. 如需使用 `Super + P`, 请另行安装支持匹配高亮的 [dmenu](https://github.com/Qeuroal/dmenu).
 
 ### 启动
 
 两种入口都调用 [kit/start-dwm.sh](kit/start-dwm.sh). 移动仓库后需重新配置.
 
-图形登录菜单调用 [dwm-session](kit/dwm-session), 默认安装在 `/usr/local/bin/dwm-session`. 它在登录时执行当前用户的 `$HOME/.dwm/start-dwm.sh`. 每位用户都需以自己的账号运行一次 `make setup`. 直接使用 `startx` 时无需经过转发脚本.
+图形登录菜单调用 [dwm-session](kit/dwm-session), 默认安装在 `/usr/local/bin/dwm-session`. 它在登录时执行当前用户的 `$HOME/.dwm/start-dwm.sh`. 使用自动配置时, 每位用户都需以自己的账号运行一次 `make setup` 或 `make setup-dwm`. 直接使用 `startx` 时无需经过转发脚本.
 
 系统安装不需要预先配置用户主目录. `PREFIX` 决定菜单里的启动路径, `DESTDIR` 仅用于暂存安装文件. 是否安装图形入口取决于构建主机的登录管理器配置.
 
-若旧版登录时报错 `~/.dwm/start-dwm.sh: 没有那个文件或目录`, 在仓库根目录以普通用户重新执行 `make setup`, 再注销并选择 dwm.
+若旧版登录时报错 `~/.dwm/start-dwm.sh: 没有那个文件或目录`, 在源码根目录以普通用户重新执行 `make setup-dwm`, 再注销并选择 dwm.
 
 | 本机环境 | 登录菜单 | `~/.xinitrc` |
 | --- | --- | --- |
@@ -135,29 +164,47 @@ picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 圆角仅应用于有边框、受管理、非全屏的普通窗口. 单窗口或单片布局去掉边框时没有圆角.
 通知由 dunst 显示, libnotify 仅提供发送工具.
 
+## Git 子模块
+
+在 dwm 的 Git 工作区根目录执行以下命令. 它们只管理源码版本, 不编译或安装程序.
+
+| 命令 | 作用 | 联网 |
+| --- | --- | --- |
+| `make sub-status` | 查看各子模块的锁定版本、当前版本和本地修改 | 否 |
+| `make sub-update` | 初始化子模块并同步到各自父仓库暂存区记录的提交 | 按需 |
+| `make sub-upgrade` | 按升级前各级 `.gitmodules` 指定的分支升级子模块 | 是 |
+
+状态输出中的 `-` 表示尚未初始化, `+` 表示当前版本与锁定版本不同. 后两个命令均可首次初始化子模块. 切换前会检查所有已检出的子模块. 如果有已暂存、未暂存或未跟踪的文件改动, 整个操作会停止.
+
+### 维护者升级子模块
+
+每个子模块的升级分支由其父仓库的 `.gitmodules` 中对应的 `branch` 指定. 例如 dmenu 跟踪 `dev`, 其他子模块可以跟踪 `main` 或 `release`.
+未指定分支时使用 `origin` 的默认分支. 指定的分支不存在时, 升级会报错并停止.
+
+1. 运行 `make sub-upgrade`. 命令只初始化缺失的子模块, 等所有目标分支获取成功后再切换版本. 获取失败时已有模块保留原版本, 新初始化的模块保留锁定版本.
+2. 运行 `make sub-status` 对比版本, 分别编译和验证需要更新的模块.
+3. 验证通过后在对应父仓库暂存并提交新引用. 例如更新 dmenu 时, 在 dwm 根目录运行 `git add dmenu`.
+
+暂存前可运行 `make sub-update` 恢复原锁定版本. 暂存新引用后, 该命令会使用新的暂存版本. 如果已安装试用版本, 回退源码后还需重新编译安装.
+
+三个命令都会递归处理嵌套子模块. 升级只读取切换前的配置. 如果父模块的新版本将子模块的分支从 `main` 改为 `release`, 本次仍使用 `main`.
+检查父模块的新配置后, 再运行一次 `make sub-upgrade` 即可按 `release` 升级.
+
 ## dmenu
 
-[dmenu](https://github.com/Qeuroal/dmenu) 在独立仓库维护. dwm 通过 Git 子模块 `dmenu/` 固定使用经过验证的提交. 两者分别构建、安装和卸载. 只构建 dwm 时无需初始化子模块.
+[dmenu](https://github.com/Qeuroal/dmenu) 独立维护. 子模块 `dmenu/` 和单独克隆的 `../dmenu/` 是两个工作区.
+dwm 通过子模块固定源码版本, 从根目录调用其 Makefile. 只构建、安装或卸载 dwm 时无需初始化子模块.
 
-新克隆 dwm 时可在 `git clone` 中加上 `--recurse-submodules`. 已有工作区或更新 dwm 后, 在 dwm 根目录同步子模块并安装 dmenu.
+更新 dwm 后, 可以先同步所有子模块, 再单独部署 dmenu.
 
 ```sh
-git submodule update --init -- dmenu
-make -C dmenu
-sudo make -C dmenu install
+make sub-update
+make setup-dmenu
 ```
 
 `Super + P` 从 PATH 调用 `dmenu_run`. [dwm 配置](patch/custom/qrl_config_dwm.diff) 传入当前显示器、字体和配色. 选中项使用红底、黑字和黄色匹配字符. 直接运行 `dmenu_run` 使用 dmenu 自身的默认值.
 
 使用带模糊匹配和高亮补丁的版本. 仅支持上游参数的 dmenu 无法识别 `-nhb`、`-nhf`、`-shb` 和 `-shf`.
-
-### 更新 dmenu 版本
-
-子模块 `dmenu/` 和单独克隆的 `../dmenu/` 是两个工作区. 在独立仓库发布新版本后, 按需在 dwm 根目录更新引用.
-
-1. 运行 `git -C dmenu fetch origin` 获取新提交.
-2. 运行 `git -C dmenu switch --detach <提交号>` 选定版本.
-3. 验证后运行 `git add dmenu`, 随 dwm 一起提交新的引用.
 
 ## 窗口管理与边框
 
