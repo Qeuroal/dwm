@@ -13,16 +13,21 @@ Installation
 Edit config.mk to match your local setup (dwm is installed into
 the /usr/local namespace by default).
 
-From a Git checkout, initialize the pinned dmenu submodule before
-building both programs. Skip the first command if you cloned with
---recurse-submodules. On Arch Linux and Manjaro, run these commands
-as your normal user to build, configure and install both programs.
+On Arch Linux and Manjaro, run this command as your normal user
+from a Git checkout to build, configure and install both programs.
 
-    git submodule update --init -- dmenu
     make setup
 
-To build both programs without configuring or installing them, run
-make after initializing the submodule. Builds never fetch updates.
+Run make to build both programs without installing them, or make dmenu
+to build just dmenu. Both builds and their setup targets fetch the pinned
+dmenu commit if the submodule is missing. Existing checkouts are left
+at their current version. To sync one after updating dwm, run
+git submodule update --init -- dmenu.
+
+To deploy one program, run make setup-dwm or make setup-dmenu as
+your normal user. Each command builds and installs only that program.
+Only setup-dwm configures the dwm session. Use make clean-dwm or
+make clean-dmenu to remove just that project's build files and archive.
 
 The archive produced by make dist contains dwm only. It has no Git
 metadata or dmenu submodule. From the extracted directory, run
@@ -30,11 +35,11 @@ metadata or dmenu submodule. From the extracted directory, run
     make dwm
     sudo make install-dwm
 
-These commands also work in a Git checkout without dmenu. They leave
-user configuration untouched. To set up the login session automatically,
-use make setup in a Git checkout with dmenu initialized. Super+P requires
-dmenu with match highlighting. See README.md for details on dmenu,
-configuration backups and session selection.
+These commands leave user configuration untouched. On Arch Linux and
+Manjaro, you can run make setup-dwm instead to configure the session
+as well. Keep the extracted directory in place because the configuration
+links to files there. Super+P requires dmenu with match highlighting.
+See README.md for details on dmenu, configuration backups and sessions.
 
 
 Running dwm

@@ -3,9 +3,9 @@
 
 include config.mk
 
-.PHONY: all clean dist require-dmenu check-dwm check-dmenu \
+.PHONY: all clean clean-dwm clean-dmenu dist require-dmenu check-dwm check-dmenu \
 	install install-dwm install-dmenu uninstall uninstall-dwm uninstall-dmenu \
-	prepare setup \
+	prepare setup setup-dwm setup-dmenu \
 	fonts deps productivity update_deps ud \
 	help \
 	gm gitmerge
@@ -14,7 +14,7 @@ SRC = drw.c dwm.c util.c
 OBJ = ${SRC:.c=.o}
 
 # Only dwm installs a login session.
-ifneq ($(filter setup install install-dwm,$(MAKECMDGOALS)),)
+ifneq ($(filter setup setup-dwm install install-dwm,$(MAKECMDGOALS)),)
 override HAS_DM := $(shell sh kit/display-manager.sh && echo yes || echo no)
 endif
 # Keep relative staging paths rooted here when invoking make -C dmenu.
@@ -32,9 +32,25 @@ ifeq ($(wildcard .dwm-inputs),)
 .PHONY: dwm dmenu
 all: dmenu dwm
 
+# Plain make leaves MAKECMDGOALS empty. For combined builds, wait for
+# the submodule before compiling either project, even with -j.
+REQUESTED_GOALS := $(or $(MAKECMDGOALS),$(.DEFAULT_GOAL))
+ifneq ($(filter all setup,$(REQUESTED_GOALS)),)
+prepare: | require-dmenu
+endif
+
 require-dmenu:
+ifneq ($(filter all dmenu setup setup-dmenu,$(REQUESTED_GOALS)),)
+	@if test ! -f dmenu/Makefile && test ! -e dmenu/.git; then \
+		test -e .git && test -f .gitmodules || { \
+			echo 'Fetching dmenu requires a Git checkout. For dwm alone run make dwm or make setup-dwm.' >&2; \
+			exit 1; \
+		}; \
+		git submodule update --init -- dmenu; \
+	fi
+endif
 	@test -f dmenu/Makefile || { \
-		echo 'Missing dmenu submodule. Run git submodule update --init -- dmenu' >&2; exit 1; \
+		echo 'Missing dmenu/Makefile. Run git submodule update --init -- dmenu in a Git checkout.' >&2; exit 1; \
 	}
 
 # With -n the submodule would enter build/ without running its prepare step.
@@ -62,10 +78,14 @@ dwm: ${OBJ}
 	${CC} -o $@ ${OBJ} ${LDFLAGS}
 endif
 
-clean:
+clean: clean-dwm $(if $(wildcard dmenu/Makefile),clean-dmenu)
+
+clean-dwm:
 	@if test -f build/.dwm-inputs && ! test -L build; then rm -rf build; fi
 	rm -f dwm-${VERSION}.tar.gz
-	@if test -f dmenu/Makefile; then $(MAKE) -C dmenu clean; fi
+
+clean-dmenu: require-dmenu
+	$(MAKE) -C dmenu clean
 
 dist:
 	tar --exclude='*.orig' --transform='s,^,dwm-${VERSION}/,' -czf dwm-${VERSION}.tar.gz \
@@ -118,11 +138,17 @@ uninstall-dwm:
 	fi
 	@if cmp -s kit/dwm-session "$(SESSION_LAUNCHER)"; then rm -f "$(SESSION_LAUNCHER)"; fi
 
-# Keep sudo from running when GNU Make previews this recipe with -n.
-SETUP_INSTALL = $(if $(DESTDIR),,sudo )$(MAKE) install $(INSTALL_PATHS)
+# Map each setup target to its matching installer. Keep $(MAKE) indirect
+# so a dry run never executes sudo.
+SETUP_INSTALL = $(if $(DESTDIR),,sudo )$(MAKE) $(subst setup,install,$@) $(INSTALL_PATHS)
 
 setup: all
+setup-dwm: dwm
+setup setup-dwm:
 	bash kit/configure.sh $(HAS_DM)
+	$(SETUP_INSTALL)
+
+setup-dmenu: dmenu
 	$(SETUP_INSTALL)
 
 help:
@@ -131,9 +157,8 @@ help:
 		'' \
 		'首次使用建议' \
 		'  1. 首次安装先运行 make deps. 缺少 yay 时会跳过 AUR 包.' \
-		'  2. 运行 git submodule update --init -- dmenu 初始化子模块.' \
-		'  3. 运行 make setup 编译、配置并安装 dwm 和 dmenu.' \
-		'  4. 按需运行 make productivity 安装桌面应用.'
+		'  2. 运行 make setup, 自动拉取缺失的 dmenu 子模块并部署两个项目.' \
+		'  3. 按需运行 make productivity 安装桌面应用.'
 	@printf '\n%s\n' '依赖与桌面应用'
 	@printf '  %-20s %s\n' \
 		'deps' '安装编译工具、X11、桌面组件、音频和字体' \
@@ -141,12 +166,16 @@ help:
 		'productivity' '安装常用桌面应用, 如截图工具、文件管理器和 WPS'
 	@printf '\n%s\n' '构建与配置'
 	@printf '  %-20s %s\n' \
-		'all (默认)' '编译 dwm 和 dmenu, 不自动更新子模块' \
+		'all (默认)' '编译 dwm 和 dmenu, 缺少 dmenu 时自动拉取固定版本' \
 		'dwm' '仅编译 dwm, 无需 dmenu 子模块' \
-		'dmenu' '仅编译 dmenu' \
+		'dmenu' '仅编译 dmenu, 缺失时自动拉取固定版本' \
 		'prepare' '在 build/ 中准备 dwm 源码并应用补丁' \
 		'setup' '两者编译成功后配置用户环境, 再安装两者' \
-		'clean' '清理 dwm 和已初始化的 dmenu 的构建产物'
+		'setup-dwm' '仅编译 dwm、配置用户环境并安装 dwm' \
+		'setup-dmenu' '仅部署 dmenu, 缺失时自动拉取固定版本' \
+		'clean' '清理 dwm 和已初始化的 dmenu 的构建产物' \
+		'clean-dwm' '仅清理 dwm 的构建产物和源码归档' \
+		'clean-dmenu' '仅清理 dmenu 的构建产物和源码归档'
 	@printf '\n%s\n' '安装与卸载'
 	@printf '  %-20s %s\n' \
 		'install' '检查并安装已编译的 dwm 和 dmenu' \

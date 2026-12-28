@@ -45,25 +45,30 @@ make fonts
 
 #### 从 Git 工作区安装
 
-在仓库根目录以普通用户运行以下命令. 首次使用时初始化 [dmenu 子模块](#dmenu). 已用 `git clone --recurse-submodules` 克隆的工作区可以跳过第一步. 只有系统安装阶段需要 sudo.
+安装依赖后, 在仓库根目录以普通用户运行以下命令. 只有系统安装阶段需要 sudo.
 
 ```sh
-git submodule update --init -- dmenu
 make setup
 ```
 
-`make setup` 在 dwm 和 dmenu 都编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install` 安装两者. 任一项目打补丁或编译失败时, 不进入配置和安装阶段. 构建命令不会自动下载或更新子模块.
+`make`、`make dmenu`、`make setup` 和 `make setup-dmenu` 在 [dmenu 子模块](#dmenu) 尚未初始化时自动拉取 dwm 记录的提交. 首次拉取需要能访问子模块仓库. 已初始化时直接使用本地源码, 保留当前版本和本地修改.
+
+`make setup` 在 dwm 和 dmenu 都编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install` 安装两者. 拉取、打补丁或编译失败时, 不进入配置和安装阶段.
 
 | 操作 | 两个项目 | 仅 dwm | 仅 dmenu |
 | --- | --- | --- | --- |
 | 编译 | `make` | `make dwm` | `make dmenu` |
+| 一键部署 | `make setup` | `make setup-dwm` | `make setup-dmenu` |
 | 安装已有构建产物 | `sudo make install` | `sudo make install-dwm` | `sudo make install-dmenu` |
 | 卸载 | `sudo make uninstall` | `sudo make uninstall-dwm` | `sudo make uninstall-dmenu` |
+| 清理构建产物 | `make clean` | `make clean-dwm` | `make clean-dmenu` |
 
+- `make` 只编译, 不配置用户环境或安装程序. 只需编译 dwm 时运行 `make dwm`, 无需下载 dmenu.
+- 以普通用户运行一键部署命令. `make setup-dwm` 编译 dwm、配置当前用户并安装 dwm, 无需 dmenu 子模块. `make setup-dmenu` 只编译和安装 dmenu, 不运行 dwm 的用户配置脚本.
 - `make prepare` 在临时目录中复制 dwm 源码, 依次应用 `patch/`、`patch/after/`、`patch/custom/` 的补丁. 全部成功后才替换项目生成的 `build/`. dmenu 由子模块自己的 Makefile 编译到 `dmenu/build/`.
 - 安装前请先编译. `make install` 在写入前检查两个项目的安装文件, 不自动重新编译. 更新源码、补丁或子模块后需重新编译安装.
 - 默认安装前缀为 `/usr/local`. 两个项目共用根目录的 `PREFIX`、`MANPREFIX` 和 `DESTDIR`. 在仓库根目录运行 `make install DESTDIR=stage PREFIX=/usr` 可将两者暂存到 `stage/`, 不配置用户环境.
-- `make clean` 清理两个项目的构建产物和源码归档. 未初始化子模块时跳过 dmenu, 仅操作 dwm 的三个命令仍可使用.
+- 清理命令删除对应项目的构建产物和源码归档, 保留已安装的程序. 未初始化子模块时, `make clean` 跳过 dmenu.
 - 卸载保留用户配置和备份. dwm 仅移除内容与本项目一致的会话文件及转发脚本.
 
 旧版若已在仓库根目录应用补丁, 请先核对并保存自己的改动, 从未打补丁的源文件开始构建. 构建脚本不会还原 Git 工作区或清理未跟踪文件.
@@ -77,17 +82,17 @@ make dwm
 sudo make install-dwm
 ```
 
-默认的 `make` 和 `make setup` 都需要 dmenu 子模块, 无法直接在这个源码包中使用. `install-dwm` 不配置用户环境. 首次安装如需自动配置登录会话, 请按[从 Git 工作区安装](#从-git-工作区安装)操作. 如需使用 `Super + P`, 请另行安装支持匹配高亮的 [dmenu](https://github.com/Qeuroal/dmenu).
+以上两步保留现有用户配置. 在 Arch Linux 或 Manjaro 上, 如需同时配置登录会话, 可以改用 `make setup-dwm` 一步完成. 用户配置会链接到解压目录, 请保留该目录. 默认的 `make` 和 `make setup` 需要 dmenu 子模块. 如需使用 `Super + P`, 请另行安装支持匹配高亮的 [dmenu](https://github.com/Qeuroal/dmenu).
 
 ### 启动
 
 两种入口都调用 [kit/start-dwm.sh](kit/start-dwm.sh). 移动仓库后需重新配置.
 
-图形登录菜单调用 [dwm-session](kit/dwm-session), 默认安装在 `/usr/local/bin/dwm-session`. 它在登录时执行当前用户的 `$HOME/.dwm/start-dwm.sh`. 使用自动配置时, 每位用户都需以自己的账号在已初始化子模块的 Git 工作区运行一次 `make setup`. 直接使用 `startx` 时无需经过转发脚本.
+图形登录菜单调用 [dwm-session](kit/dwm-session), 默认安装在 `/usr/local/bin/dwm-session`. 它在登录时执行当前用户的 `$HOME/.dwm/start-dwm.sh`. 使用自动配置时, 每位用户都需以自己的账号运行一次 `make setup` 或 `make setup-dwm`. 直接使用 `startx` 时无需经过转发脚本.
 
 系统安装不需要预先配置用户主目录. `PREFIX` 决定菜单里的启动路径, `DESTDIR` 仅用于暂存安装文件. 是否安装图形入口取决于构建主机的登录管理器配置.
 
-若旧版登录时报错 `~/.dwm/start-dwm.sh: 没有那个文件或目录`, 在仓库根目录以普通用户重新执行 `make setup`, 再注销并选择 dwm.
+若旧版登录时报错 `~/.dwm/start-dwm.sh: 没有那个文件或目录`, 在源码根目录以普通用户重新执行 `make setup-dwm`, 再注销并选择 dwm.
 
 | 本机环境 | 登录菜单 | `~/.xinitrc` |
 | --- | --- | --- |
@@ -163,12 +168,11 @@ picom 配置使用 `rules` 语法, 需要支持该语法的 picom.
 
 [dmenu](https://github.com/Qeuroal/dmenu) 在独立仓库维护. dwm 通过 Git 子模块 `dmenu/` 固定源码版本, 从根目录调用子模块自己的 Makefile. 只构建、安装或卸载 dwm 时无需初始化子模块.
 
-更新 dwm 后, 如需单独同步并安装固定版本的 dmenu, 在 dwm 根目录运行以下命令.
+更新 dwm 后, 如果子模块已初始化且 dwm 记录的提交发生变化, 先保存子模块内的本地修改, 再在 dwm 根目录同步并安装新版本.
 
 ```sh
 git submodule update --init -- dmenu
-make dmenu
-sudo make install-dmenu
+make setup-dmenu
 ```
 
 `Super + P` 从 PATH 调用 `dmenu_run`. [dwm 配置](patch/custom/qrl_config_dwm.diff) 传入当前显示器、字体和配色. 选中项使用红底、黑字和黄色匹配字符. 直接运行 `dmenu_run` 使用 dmenu 自身的默认值.
