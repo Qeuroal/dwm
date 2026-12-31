@@ -71,6 +71,17 @@ and mimeapps.list under $XDG_CONFIG_HOME (default ~/.config). This can
 change default apps across desktops. It needs no dmenu or sudo and
 does not build or install programs.
 
+From a terminal in dwm, use gio open './file name.yaml' to use the same
+GIO associations as Thunar. In generic mode, xdg-open may run Neovim
+without opening a terminal. Its mimeopen fallback may fail if TERMINAL
+is unset and xterm is missing.
+
+These preferences use Neovim for C source files and any empty file GIO
+identifies as application/x-zerosize, including empty Markdown files,
+PDFs and images. Once a Markdown file has content, Typora takes priority.
+
+Before linking each item, setup checks that its source exists. A missing
+source stops setup and leaves that target and earlier links untouched.
 When creating links, setup backs up files and directories with a local
 .bak.YYYYMMDD-HHMMSS suffix, adding .1, .2, etc. on collisions.
 Correct symlinks are kept. Other symlinks are replaced without backup.

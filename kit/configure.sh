@@ -24,6 +24,10 @@ backup() {
 
 link_config() {
     local source=$1 target=$2
+    if [[ ! -e $source ]]; then
+        printf 'Missing configuration source %s\n' "$source" >&2
+        return 1
+    fi
     if [[ -L $target ]]; then
         if [[ ! $target -ef $source ]]; then
             ln -sfT -- "$source" "$target"

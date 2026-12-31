@@ -2,6 +2,7 @@
 application/pdf=org.pwmt.zathura-pdf-poppler.desktop;google-chrome.desktop;firefox.desktop;
 application/xml=org.neovim.nvim.desktop
 application/x-wine-extension-ini=org.neovim.nvim.desktop
+application/x-zerosize=org.neovim.nvim.desktop
 image/gif=viewnior.desktop
 image/jpeg=viewnior.desktop
 image/png=viewnior.desktop
@@ -21,6 +22,7 @@ text/x-awk=org.neovim.nvim.desktop
 text/x-c++hdr=org.neovim.nvim.desktop
 text/x-c++src=org.neovim.nvim.desktop
 text/x-chdr=org.neovim.nvim.desktop
+text/x-csrc=org.neovim.nvim.desktop
 text/x-dsrc=org.neovim.nvim.desktop
 text/x-gradle=org.neovim.nvim.desktop
 text/x-java=org.neovim.nvim.desktop

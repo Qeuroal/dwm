@@ -129,6 +129,7 @@ dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 
 
 配置脚本建立以下链接. 设置了 `XDG_CONFIG_HOME` 时用它代替 `~/.config`.
 
+- 每次建立链接前检查配置源. 来源缺失时脚本报错退出, 对应目标保持原样, 已完成的链接保留.
 - 已有文件和目录移至同级的 `原名.bak.YYYYMMDD-HHMMSS`, 使用本地时间. 同秒重名时追加 `.1`、`.2` 等序号.
 - 正确的软链接保持原样. 指向其他位置或已失效的软链接直接替换, 不备份, 原链接指向的文件保持不变.
 - 恢复时先确认并移开对应软链接, 再将备份改回原名.
@@ -153,6 +154,12 @@ dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 
 | `~/.config/gtk-4.0` | `kit/profiles/gtk-4.0/` |
 | `~/.config/flameshot/flameshot.ini` | `kit/profiles/flameshot/flameshot.ini` |
 | `~/.config/mimeapps.list` | [kit/profiles/mimeapps.list](kit/profiles/mimeapps.list) |
+
+在 dwm 终端中, 推荐用 `gio open './file name.yaml'` 按默认应用打开文件, 与 Thunar 双击使用相同的 GIO 关联.
+`xdg-open` 的通用模式可能直接运行 Neovim 而不新建终端. 通过 `mimeopen` 启动时, 若未设置 `TERMINAL` 且缺少 `xterm`, 文件可能无法打开.
+
+个人配置将 C 源文件和 GIO 识别为 `application/x-zerosize` 的零字节文件交给 Neovim.
+空 Markdown、PDF 或图片也可能按此规则打开. 写入内容后按实际类型选择程序, 例如 Markdown 优先使用 Typora.
 
 将壁纸放到 `~/.dwm/pictures/`, 也可以将该目录链接到已有的图片目录. 登录时随机换图, 之后每 10 分钟更换一次. 每个 dwm 进程通过 `DWM_PID` 启动独立的换图任务, dwm 退出后对应任务自动结束.
 
