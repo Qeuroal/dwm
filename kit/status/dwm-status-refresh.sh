@@ -4,7 +4,11 @@
 
 # Volume keys notify the loop so its network samples stay in the same process.
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-    pid_file="${XDG_RUNTIME_DIR:-/run/user/$UID}/dwm-status.pid"
+    base="${XDG_RUNTIME_DIR:-/run/user/$UID}/dwm-status"
+    if [[ ${DWM_PID:-} =~ ^[1-9][0-9]*$ ]]; then
+        base+=.$DWM_PID
+    fi
+    pid_file="$base.pid"
     if read -r status_pid 2>/dev/null < "$pid_file" && [[ $status_pid =~ ^[1-9][0-9]*$ ]]; then
         status_args=()
         if [[ -r /proc/$status_pid/cmdline ]]; then
@@ -199,25 +203,22 @@ fi
 # xsetroot -name "  󰍛 $(print_mem)M 󰇚 $vel_recv 󰕒 $vel_trans $(dwm_alsa) [ $(print_bat) ]$(show_record) $(print_date) "
 #
 
-alsaInfo=$(dwm_alsa)
-if [ -f ~/.dwm/status_config -a `cat ~/.dwm/status_config | grep -c "set show_alsa true"` -gt 0 -a "${alsaInfo}" != "" ]; then
-    alsaInfo=" ${alsaInfo}"
-else
-    alsaInfo=""
+alsaInfo=""
+if grep -qx '[[:blank:]]*set show_alsa true[[:blank:]]*' "$HOME/.dwm/status_config" 2>/dev/null; then
+    alsaInfo=$(dwm_alsa)
+    alsaInfo=${alsaInfo:+ $alsaInfo}
 fi
 
-recordInfo="$(show_record)"
-if [ -f ~/.dwm/status_config -a `cat ~/.dwm/status_config | grep -c "set show_record true"` -gt 0 -a "$recordInfo" != "" ]; then
-    recordInfo=" ${recordInfo}"
-else
-    recordInfo=""
+recordInfo=""
+if grep -qx '[[:blank:]]*set show_record true[[:blank:]]*' "$HOME/.dwm/status_config" 2>/dev/null; then
+    recordInfo=$(show_record)
+    recordInfo=${recordInfo:+ $recordInfo}
 fi
 
-batInfo="$(print_bat)"
-if [ -f ~/.dwm/status_config -a `cat ~/.dwm/status_config | grep -c "set show_bat true"` -gt 0 -a  "${batInfo}" != "" ]; then
-    batInfo=" ${batInfo}"
-else
-    batInfo=""
+batInfo=""
+if grep -qx '[[:blank:]]*set show_bat true[[:blank:]]*' "$HOME/.dwm/status_config" 2>/dev/null; then
+    batInfo=$(print_bat)
+    batInfo=${batInfo:+ $batInfo}
 fi
 
 dateInfo=" $(print_date)"

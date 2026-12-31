@@ -6,8 +6,8 @@ Subject: [PATCH] dwm-xdgautostart-6.2.diff
 ===================================================================
 ---
  dwm.1 | 23 +++++++++++++++++
- dwm.c | 82 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- 2 files changed, 105 insertions(+)
+ dwm.c | 112 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 135 insertions(+)
 
 diff --git a/dwm.1 b/dwm.1
 index 13b3729..9533aa6 100644
@@ -82,10 +82,53 @@ index 4465af1..2156b49 100644
  static char stext[256];
  static int screen;
  static int sw, sh;           /* X display screen geometry width, height */
-@@ -1380,6 +1386,83 @@ run(void)
+@@ -1380,6 +1386,113 @@ run(void)
  			handler[ev.type](&ev); /* call handler */
  }
  
++static void
++runautostartscript(const char *path, int blocking)
++{
++	struct sigaction sa = {0}, old;
++	pid_t pid;
++
++	if (access(path, X_OK) != 0)
++		return;
++	/* setup ignores SIGCHLD, so enable waiting before forking the blocking script. */
++	sa.sa_handler = SIG_DFL;
++	sigemptyset(&sa.sa_mask);
++	if (blocking && sigaction(SIGCHLD, &sa, &old) == -1) {
++		perror("dwm: sigaction");
++		return;
++	}
++	pid = fork();
++	if (pid == 0) {
++		close(ConnectionNumber(dpy));
++		if (!blocking) {
++			if (!freopen("/dev/null", "r", stdin)) {
++				perror("dwm: /dev/null");
++				_exit(127);
++			}
++			sigaction(SIGCHLD, &sa, NULL);
++		}
++		execlp(path, path, (char *)NULL);
++		perror(path);
++		_exit(127);
++	}
++	if (pid == -1)
++		perror("dwm: fork");
++	if (blocking) {
++		while (pid > 0 && waitpid(pid, NULL, 0) == -1) {
++			if (errno != EINTR) {
++				perror("dwm: waitpid");
++				break;
++			}
++		}
++		if (sigaction(SIGCHLD, &old, NULL) == -1)
++			perror("dwm: sigaction");
++	}
++}
++
 +void
 +runautostart(void)
 +{
@@ -140,24 +183,11 @@ index 4465af1..2156b49 100644
 +		}
 +	}
 +
-+	/* try the blocking script first */
 +	path = ecalloc(1, strlen(pathpfx) + strlen(autostartblocksh) + 2);
-+	if (sprintf(path, "%s/%s", pathpfx, autostartblocksh) <= 0) {
-+		free(path);
-+		free(pathpfx);
-+	}
-+
-+	if (access(path, X_OK) == 0)
-+		system(path);
-+
-+	/* now the non-blocking script */
-+	if (sprintf(path, "%s/%s", pathpfx, autostartsh) <= 0) {
-+		free(path);
-+		free(pathpfx);
-+	}
-+
-+	if (access(path, X_OK) == 0)
-+		system(strcat(path, " &"));
++	sprintf(path, "%s/%s", pathpfx, autostartblocksh);
++	runautostartscript(path, 1);
++	sprintf(path, "%s/%s", pathpfx, autostartsh);
++	runautostartscript(path, 0);
 +
 +	free(pathpfx);
 +	free(path);
@@ -166,7 +196,7 @@ index 4465af1..2156b49 100644
  void
  scan(void)
  {
-@@ -2142,6 +2223,7 @@ main(int argc, char *argv[])
+@@ -2142,6 +2253,7 @@ main(int argc, char *argv[])
  		die("pledge");
  #endif /* __OpenBSD__ */
  	scan();

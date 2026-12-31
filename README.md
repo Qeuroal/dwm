@@ -119,7 +119,10 @@ startx "$HOME/.dwm/start-dwm.sh"
 ## 配置
 
 - [patch/custom/qrl_config_dwm.diff](patch/custom/qrl_config_dwm.diff): 字体、快捷键、布局及窗口规则.
-- [kit/autostart_apps.list](kit/autostart_apps.list): 随 `startx` 启动的桌面程序. 每行格式为 `启动环境@@程序@@参数`, 空字段保留分隔符. 例如 `@@wechat@@`、`@@flameshot@@gui` 或 `env --default-signal=CHLD@@clash-verge@@`. 前两个 `@@` 是分隔符, 后面的内容全部是参数. 启动环境和参数各自用空白分隔词项. 找不到程序时跳过该行, 保存后在下次 `startx` 时生效.
+- [kit/autostart_apps.list](kit/autostart_apps.list): `kit/autostart.sh` 启动的桌面程序.
+  每行格式为 `启动环境@@程序@@参数`, 空字段保留分隔符.
+  例如 `@@wechat@@`、`@@flameshot@@gui` 或 `env --default-signal=CHLD@@clash-verge@@`.
+  前两个 `@@` 是分隔符, 后面的内容全部是参数. 启动环境和参数各自用空白分隔词项. 找不到程序时跳过该行, 保存后在下次执行该脚本时生效.
 - [kit/profiles/status_config](kit/profiles/status_config): 状态栏显示项目.
 - [kit/profiles/picom.conf](kit/profiles/picom.conf): 透明、阴影和圆角.
 - [kit/profiles/dunst/dunstrc](kit/profiles/dunst/dunstrc): 通知样式.
@@ -144,6 +147,11 @@ dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 
 | `~/.dwm/status_config` | `kit/profiles/status_config` |
 | `~/.dwm/xprofile` | `dotfiles/.xprofile` |
 
+dwm 先在 `$XDG_DATA_HOME/dwm/` 查找自启动脚本. 变量为空或未设置时, 首选目录为 `~/.local/share/dwm/`.
+只有首选目录不存在或不是目录时, 才使用 `~/.dwm/`. 空目录也会阻止回退.
+dwm 等待可执行的 `autostart_blocking.sh` 结束后, 再在后台启动同一目录下可执行的 `autostart.sh`.
+若首选目录存在但缺少可执行的 `autostart.sh`, 会话配置脚本会提示, 并保留该目录的内容.
+
 以普通用户运行 `make setup-confs` 可单独建立以下个人配置链接. 此命令无需 dmenu 或 sudo, 不编译、安装程序或修改系统级 X11 配置.
 这些偏好在 XFCE 等其他桌面也可能生效. `mimeapps.list` 包含文本、浏览器、PDF 等应用关联. 通过软链接编辑会修改仓库中的文件.
 
@@ -161,7 +169,9 @@ dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 
 个人配置将 C 源文件和 GIO 识别为 `application/x-zerosize` 的零字节文件交给 Neovim.
 空 Markdown、PDF 或图片也可能按此规则打开. 写入内容后按实际类型选择程序, 例如 Markdown 优先使用 Typora.
 
-将壁纸放到 `~/.dwm/pictures/`, 也可以将该目录链接到已有的图片目录. 登录时随机换图, 之后每 10 分钟更换一次. 每个 dwm 进程通过 `DWM_PID` 启动独立的换图任务, dwm 退出后对应任务自动结束.
+将壁纸放到 `~/.dwm/pictures/`, 也可以将该目录链接到已有的图片目录.
+仓库的自启动脚本在登录时随机换图, 之后每 10 分钟更换一次.
+每个 dwm 进程通过 `DWM_PID` 启动独立的换图任务, dwm 退出后对应任务自动结束.
 
 从旧版升级时, 运行 `make setup` 并重新登录 dwm. 未收到 `DWM_PID` 时仅换图一次.
 
@@ -230,19 +240,26 @@ make setup-dmenu
 
 ## 窗口管理与边框
 
-### 不受 dwm 管理的窗口
+### 窗口管理例外
 
-[自定义补丁](patch/custom/qrl_config_dwm.diff) 中的 `unmanagedrules` 按下表匹配. 同一行的条件需全部满足. 这些窗口不参与平铺和标签切换, dwm 不添加边框, 也不能用 dwm 快捷键移动或关闭它们.
+[自定义补丁](patch/custom/qrl_config_dwm.diff) 中的 `unmanagedrules` 按顺序匹配, 同一行的条件需全部满足.
+以下窗口由应用自行管理, 不参与平铺和标签切换, dwm 不添加边框, 也不能用 dwm 快捷键移动或关闭它们.
 
 | 应用 | 匹配条件 |
 | --- | --- |
-| 腾讯会议 | 暂时跳过窗口类名为 `wemeetapp` 的所有窗口, 包括主窗、对话框和工具栏 |
 | 所有应用 | 类型为 `POPUP_MENU` 或 `DROPDOWN_MENU` |
 | 所有应用 | 非模态 `UTILITY` 窗口, 同时带有 `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE` 类型, 且父窗口是受管理的模态窗口 |
-| WPS 文字、表格 | 类名和实例名均为 `wps` 或均为 `et`, 且带有 `SKIP_TASKBAR` 状态 |
-| WPS 演示 | 类名和实例名均为 `wpp`, 且带有 `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE` 类型 |
 | WPS 文字 | 类名、实例名和标题均为 `wps`, 类型为 `NORMAL`, 带有 `ABOVE` 状态且明确拒绝键盘输入 |
 | WPS Office | 类名和实例名均为 `wpsoffice`, 类型为 `SPLASH` |
+
+以下规则设置了 `input_geometry`. 若未命中更早的规则, 仅当窗口通过 `WM_HINTS` 明确拒绝输入时才跳过管理.
+允许输入或未声明输入偏好的窗口由 dwm 作为浮动窗口管理, 沿用应用请求的位置和大小, 可随标签切换.
+
+| 应用 | 匹配条件 |
+| --- | --- |
+| 腾讯会议 | 类名为 `wemeetapp` |
+| WPS 文字、表格 | 类名和实例名均为 `wps` 或均为 `et`, 且带有 `SKIP_TASKBAR` 状态 |
+| WPS 演示 | 类名和实例名均为 `wpp`, 且带有 `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE` 类型 |
 | Zotero | 类名为 `Zotero`, 实例名为 `Alert`, 类型为 `NORMAL` |
 | 微信 | 类名和实例名均为 `wechat`, 类型为 `UTILITY` |
 
@@ -287,7 +304,7 @@ fc-match 'Microsoft YaHei'
 
 输入法可使用 `fcitx5`、`fcitx5-rime`、`fcitx5-gtk`、`fcitx5-qt` 和 `fcitx5-configtool`, 按需安装.
 [dotfiles/.xprofile](dotfiles/.xprofile) 设置输入法环境变量. Rime 词库和方案单独配置.
-fcitx5 由 `kit/autostart.sh` 启动, 已运行时跳过. 无需在 `~/.xinitrc` 中重复启动.
+`kit/autostart.sh` 找到 `fcitx5` 命令时会执行 `fcitx5 -d` 请求后台启动. 无需在 `~/.xinitrc` 中重复启动.
 
 ## 音频和蓝牙
 

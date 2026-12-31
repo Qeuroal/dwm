@@ -74,6 +74,11 @@ if [[ $1 == confs ]]; then
     exit 0
 fi
 
+autostart_dir="${XDG_DATA_HOME:-$HOME/.local/share}/dwm"
+if [[ -d $autostart_dir && ( ! -f $autostart_dir/autostart.sh || ! -x $autostart_dir/autostart.sh ) ]]; then
+    printf 'No executable autostart.sh in %s. dwm will skip ~/.dwm/autostart.sh.\n' "$autostart_dir" >&2
+fi
+
 has_dm=$1
 mkdir -p "$HOME/.dwm"
 link_config "$project_dir/kit" "$HOME/.dwm/kit"

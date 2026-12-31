@@ -1,0 +1,270 @@
+--- a/dwm.1
++++ b/dwm.1
+@@ -5,11 +5,11 @@
+ .B dwm
+ .RB [ \-v ]
+ .SH DESCRIPTION
+-dwm is a dynamic window manager for X. It manages windows in tiled, monocle
+-and floating layouts. Either layout can be applied dynamically, optimising the
++dwm is a dynamic window manager for X. It manages windows in spiral, tiled,
++monocle and other layouts. The layout can be applied dynamically, optimising the
+ environment for the application in use and the task performed.
+ .P
+-In tiled layouts windows are managed in a master and stacking area. The master
++In the tiled layout windows are managed in a master and stacking area. The master
+ area on the left contains one window by default, and the stacking area on the
+ right contains all other windows. The number of master area windows can be
+ adjusted from zero to an arbitrary number. In monocle layout all windows are
+@@ -20,14 +20,9 @@
+ Windows are grouped by tags. Each window can be tagged with one or multiple
+ tags. Selecting certain tags displays all windows with these tags.
+ .P
+-Each screen contains a small status bar which displays all available tags, the
+-layout, the title of the focused window, and the text read from the root window
+-name property, if the screen is focused. A floating window is indicated with an
+-empty square and a maximised floating window is indicated with a filled square
+-before the windows title.  The selected tags are indicated with a different
+-color. The tags of the focused window are indicated with a filled square in the
+-top left corner.  The tags which are applied to one or more windows are
+-indicated with an empty square in the top left corner.
++Each screen has a status bar showing selected or occupied tags, the layout
++symbol and the title of the focused window. The focused screen also shows
++the root window name. A square next to the title marks a floating window.
+ .P
+ dwm draws a small border around windows to indicate the focus state.
+ .P
+@@ -51,136 +46,164 @@
+ command.
+ .TP
+ .B Button1
+-click on a tag label to display all windows with that tag, click on the layout
+-label toggles between tiled and floating layout.
++Click a tag to view it.
++.TP
++.B Button2
++Click the window title to zoom the focused tiled window, or the status text to start Ghostty.
+ .TP
+ .B Button3
+-click on a tag label adds/removes all windows with that tag to/from the view.
+-.TP
+-.B Mod1\-Button1
+-click on a tag label applies that tag to the focused window.
+-.TP
+-.B Mod1\-Button3
+-click on a tag label adds/removes that tag to/from the focused window.
++Click a tag to add it to or remove it from the view.
++.TP
++.B Super\-Button1
++Click a tag to move the focused window to that tag.
++.TP
++.B Super\-Button3
++Click a tag to toggle it on the focused window.
+ .SS Keyboard commands
+-.TP
+-.B Mod1\-Shift\-Return
+-Start
+-.BR st(1).
+-.TP
+-.B Mod1\-p
++Super is the Mod4 key.
++.TP
++.B Super\-Shift\-Return
++Start Ghostty.
++.TP
++.B Super\-grave
++Toggle the Ghostty scratchpad.
++.TP
++.B Super\-Control\-Shift\-s
++Select a screenshot area with Flameshot.
++.TP
++.B Volume up, volume down, mute
++Adjust or mute the default audio output.
++.TP
++.B Brightness up, brightness down
++Adjust the display brightness.
++.TP
++.B Super\-p
+ Spawn
+-.BR dmenu(1)
++.BR dmenu (1)
+ for launching other programs.
+ .TP
+-.B Mod1\-,
++.B Super\-,
+ Focus previous screen, if any.
+ .TP
+-.B Mod1\-.
++.B Super\-.
+ Focus next screen, if any.
+ .TP
+-.B Mod1\-Shift\-,
++.B Super\-Shift\-,
+ Send focused window to previous screen, if any.
+ .TP
+-.B Mod1\-Shift\-.
++.B Super\-Shift\-.
+ Send focused window to next screen, if any.
+ .TP
+-.B Mod1\-b
++.B Super\-b
+ Toggles bar on and off.
+ .TP
+-.B Mod1\-t
++.B Super\-t
+ Sets tiled layout.
+ .TP
+-.B Mod1\-f
+-Sets floating layout.
+-.TP
+-.B Mod1\-m
+-Sets monocle layout.
+-.TP
+-.B Mod1\-space
++.B Super\-f
++Select monocle layout.
++.TP
++.B Super\-m
++Select spiral layout (the default).
++.TP
++.B Super\-Shift\-f
++Toggle full screen for the focused window without changing the layout or bar setting.
++.TP
++.B Super\-space
+ Toggles between current and previous layout.
+ .TP
+-.B Mod1\-j
++.B Super\-j
+ Focus next window.
+ .TP
+-.B Mod1\-k
++.B Super\-k
+ Focus previous window.
+ .TP
+-.B Mod1\-i
++.B Super\-Shift\-j
++Move the last visible tiled window to the front.
++.TP
++.B Super\-Shift\-k
++Move the first visible tiled window to the end.
++.TP
++.B Super\-i
+ Increase number of windows in master area.
+ .TP
+-.B Mod1\-d
++.B Super\-d
+ Decrease number of windows in master area.
+ .TP
+-.B Mod1\-l
+-Increase master area size.
+-.TP
+-.B Mod1\-h
+-Decrease master area size.
+-.TP
+-.B Mod1\-Return
++.B Super\-Control\-l
++Increase the master area ratio.
++.TP
++.B Super\-Control\-h
++Decrease the master area ratio.
++.TP
++.B Super\-Control\-j
++Decrease the focused window's tiling weight.
++.TP
++.B Super\-Control\-k
++Increase the focused window's tiling weight.
++.TP
++.B Super\-Control\-o
++Reset the current tag's master area ratio to 0.55 and the focused window's weight to 1.
++.TP
++.B Super\-Return
+ Zooms/cycles focused window to/from master area (tiled layouts only).
+ .TP
+-.B Mod1\-Shift\-c
++.B Super\-Shift\-c
+ Close focused window.
+ .TP
+-.B Mod1\-Shift\-space
++.B Super\-Shift\-space
+ Toggle focused window between tiled and floating state.
+ .TP
+-.B Mod1\-Tab
++.B Super\-Tab
+ Toggles to the previously selected tags.
+ .TP
+-.B Mod1\-Shift\-[1..n]
++.B Super\-Shift\-[1..9]
+ Apply nth tag to focused window.
+ .TP
+-.B Mod1\-Shift\-0
++.B Super\-Shift\-0
+ Apply all tags to focused window.
+ .TP
+-.B Mod1\-Control\-Shift\-[1..n]
++.B Super\-Control\-Shift\-[1..9]
+ Add/remove nth tag to/from focused window.
+ .TP
+-.B Mod1\-[1..n]
++.B Super\-[1..9]
+ View all windows with nth tag.
+ .TP
+-.B Mod1\-0
++.B Super\-0
+ View all windows with any tag.
+ .TP
+-.B Mod1\-Control\-[1..n]
++.B Super\-Control\-[1..9]
+ Add/remove all windows with nth tag to/from the view.
+ .TP
+-.B Mod1\-Shift\-q
++.B Super\-Control\-Shift\-q
+ Quit dwm.
+ .SS Mouse commands
+ .TP
+-.B Mod1\-Button1
++.B Super\-Button1
+ Move focused window while dragging. Tiled windows will be toggled to the floating state.
+ .TP
+-.B Mod1\-Button2
++.B Super\-Button2
+ Toggles focused window between floating and tiled state.
+ .TP
+-.B Mod1\-Button3
++.B Super\-Button3
+ Resize focused window while dragging. Tiled windows will be toggled to the floating state.
+ .SH FILES
+-The files containing programs to be started along with dwm are searched for in
+-the following directories:
+-.IP "1. $XDG_DATA_HOME/dwm"
+-.IP "2. $HOME/.local/share/dwm"
+-.IP "3. $HOME/.dwm"
+-.P
+-The first existing directory is scanned for any of the autostart files below.
+-.TP 15
+-autostart.sh
+-This file is started as a shell background process before dwm enters its handler
+-loop.
+-.TP 15
+-autostart_blocking.sh
+-This file is started before any autostart.sh; dwm waits for its termination.
++dwm uses $XDG_DATA_HOME/dwm, or $HOME/.local/share/dwm if XDG_DATA_HOME
++is empty or unset. It falls back to $HOME/.dwm only if the preferred
++directory is missing or is not a directory. An empty directory takes precedence.
++Both scripts are optional and must be executable. They inherit DWM_PID.
++.TP
++.B autostart_blocking.sh
++dwm waits for this script to finish before starting the next script.
++.TP
++.B autostart.sh
++dwm starts this script in the background before entering the event loop.
+ .SH CUSTOMIZATION
+-dwm is customized by creating a custom config.h and (re)compiling the source
+-code. This keeps it fast, secure and simple.
++Keep configuration changes in patch/custom/ and rebuild dwm.
++The build process regenerates build/config.h from the patched defaults.
+ .SH SEE ALSO
+ .BR dmenu (1),
+-.BR st (1)
++.BR ghostty (1)
+ .SH ISSUES
+ Java applications which use the XToolkit/XAWT backend may draw grey windows
+ only. The XToolkit/XAWT backend breaks ICCCM-compliance in recent JDK 1.5 and early

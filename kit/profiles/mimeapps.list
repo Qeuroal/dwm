@@ -31,6 +31,11 @@ text/x-patch=org.neovim.nvim.desktop
 text/x-python=org.neovim.nvim.desktop
 text/x-sed=org.neovim.nvim.desktop
 
+video/matroska=vlc.desktop
+video/vnd.avi=vlc.desktop
+video/webm=vlc.desktop
+video/quicktime=vlc.desktop
+video/mpeg=vlc.desktop
 video/mp4=vlc.desktop
 video/ogg=vlc.desktop
 video/x-flv=vlc.desktop

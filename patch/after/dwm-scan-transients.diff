@@ -1,0 +1,5 @@
+--- a/dwm.c
++++ b/dwm.c
+@@ -1912 +1912 @@ scan(void) /* now the transients */
+-			if (!XGetWindowAttributes(dpy, wins[i], &wa))
++			if (!XGetWindowAttributes(dpy, wins[i], &wa) || wa.override_redirect)
