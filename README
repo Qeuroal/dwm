@@ -64,5 +64,16 @@ command from a free TTY after setup.
 
 Configuration
 -------------
+make setup and make setup-dwm leave personal app settings and existing
+links in place. To use the repository's preferences, run make setup-confs
+as your normal user. It links dunst, GTK 3 and 4, flameshot/flameshot.ini
+and mimeapps.list under $XDG_CONFIG_HOME (default ~/.config). This can
+change default apps across desktops. It needs no dmenu or sudo and
+does not build or install programs.
+
+When creating links, setup backs up files and directories with a local
+.bak.YYYYMMDD-HHMMSS suffix, adding .1, .2, etc. on collisions.
+Correct symlinks are kept. Other symlinks are replaced without backup.
+
 Keep persistent changes in patch/custom/. Rebuilding the source
 tree replaces the generated build/config.h.

@@ -5,7 +5,7 @@ include config.mk
 
 .PHONY: all clean clean-dwm clean-dmenu dist require-dmenu check-dwm check-dmenu \
 	install install-dwm install-dmenu uninstall uninstall-dwm uninstall-dmenu \
-	prepare setup setup-dwm setup-dmenu \
+	prepare setup setup-dwm setup-dmenu setup-confs \
 	sub-status sub-update sub-upgrade check-submodules \
 	fonts deps productivity update_deps ud \
 	help \
@@ -139,7 +139,7 @@ uninstall-dwm:
 	fi
 	@if cmp -s kit/dwm-session "$(SESSION_LAUNCHER)"; then rm -f "$(SESSION_LAUNCHER)"; fi
 
-# Map each setup target to its matching installer. Keep $(MAKE) indirect
+# Map program setup targets to their installers. Keep $(MAKE) indirect
 # so a dry run never executes sudo.
 SETUP_INSTALL = $(if $(DESTDIR),,sudo )$(MAKE) $(subst setup,install,$@) $(INSTALL_PATHS)
 
@@ -151,6 +151,9 @@ setup setup-dwm:
 
 setup-dmenu: dmenu
 	$(SETUP_INSTALL)
+
+setup-confs:
+	bash kit/configure.sh confs
 
 # A leading minus marks an uninitialized submodule.
 sub-status:
@@ -213,9 +216,10 @@ help:
 		'dwm' '仅编译 dwm, 无需 dmenu 子模块' \
 		'dmenu' '仅编译 dmenu, 缺失时自动拉取固定版本' \
 		'prepare' '在 build/ 中准备 dwm 源码并应用补丁' \
-		'setup' '两者编译成功后配置用户环境, 再安装两者' \
-		'setup-dwm' '仅编译 dwm、配置用户环境并安装 dwm' \
+		'setup' '两者编译成功后配置 dwm 会话, 再安装两者' \
+		'setup-dwm' '仅编译 dwm、配置会话并安装 dwm' \
 		'setup-dmenu' '仅部署 dmenu, 缺失时自动拉取固定版本' \
+		'setup-confs' '仅链接个人配置 (dunst、GTK 3/4、Flameshot 和默认应用)' \
 		'clean' '清理 dwm 和已初始化的 dmenu 的构建产物' \
 		'clean-dwm' '仅清理 dwm 的构建产物和源码归档' \
 		'clean-dmenu' '仅清理 dmenu 的构建产物和源码归档'

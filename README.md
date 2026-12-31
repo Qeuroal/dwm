@@ -53,7 +53,9 @@ make setup
 
 `make`、`make dmenu`、`make setup` 和 `make setup-dmenu` 在 [dmenu 子模块](#dmenu) 尚未初始化时自动拉取 dwm 记录的提交. 首次拉取需要能访问子模块仓库. 已初始化时直接使用本地源码, 保留当前版本和本地修改.
 
-`make setup` 在 dwm 和 dmenu 都编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置当前用户, 再调用 `sudo make install` 安装两者. 拉取、打补丁或编译失败时, 不进入配置和安装阶段.
+`make setup` 在 dwm 和 dmenu 都编译成功后执行 [kit/configure.sh](kit/configure.sh) 配置 dwm 会话, 再调用 `sudo make install` 安装两者. 拉取、打补丁或编译失败时, 不进入配置和安装阶段.
+
+`make setup` 和 `make setup-dwm` 保留现有应用配置及其软链接. 如需同时采用仓库的个人偏好, 运行 `make setup && make setup-confs`.
 
 | 操作 | 两个项目 | 仅 dwm | 仅 dmenu |
 | --- | --- | --- | --- |
@@ -125,7 +127,13 @@ startx "$HOME/.dwm/start-dwm.sh"
 
 dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 需要长期保留的定制应写入自定义补丁.
 
-配置脚本建立以下链接. 已有文件、目录和其他软链接先移至同级的 `.bak`, 若已占用则依次使用 `.bak.1`、`.bak.2`. 正确的链接保持原样. GTK、dunst 和 Flameshot 的配置由同一用户的桌面共享, 在 XFCE 中也可能生效. 恢复时先确认并移开对应软链接, 再将备份改回原名. 设置了 `XDG_CONFIG_HOME` 时用它代替 `~/.config`.
+配置脚本建立以下链接. 设置了 `XDG_CONFIG_HOME` 时用它代替 `~/.config`.
+
+- 已有文件和目录移至同级的 `原名.bak.YYYYMMDD-HHMMSS`, 使用本地时间. 同秒重名时追加 `.1`、`.2` 等序号.
+- 正确的软链接保持原样. 指向其他位置或已失效的软链接直接替换, 不备份, 原链接指向的文件保持不变.
+- 恢复时先确认并移开对应软链接, 再将备份改回原名.
+
+`make setup` 和 `make setup-dwm` 建立以下会话链接.
 
 | 入口 | 项目内目标 |
 | --- | --- |
@@ -133,11 +141,18 @@ dwm 使用编译期配置. 修改生成的 `build/config.h` 后需重新编译. 
 | `~/.dwm/autostart.sh` | `kit/autostart.sh` |
 | `~/.dwm/kit` | `kit/` |
 | `~/.dwm/status_config` | `kit/profiles/status_config` |
+| `~/.dwm/xprofile` | `dotfiles/.xprofile` |
+
+以普通用户运行 `make setup-confs` 可单独建立以下个人配置链接. 此命令无需 dmenu 或 sudo, 不编译、安装程序或修改系统级 X11 配置.
+这些偏好在 XFCE 等其他桌面也可能生效. `mimeapps.list` 包含文本、浏览器、PDF 等应用关联. 通过软链接编辑会修改仓库中的文件.
+
+| 入口 | 项目内目标 |
+| --- | --- |
 | `~/.config/dunst` | `kit/profiles/dunst/` |
 | `~/.config/gtk-3.0` | `kit/profiles/gtk-3.0/` |
 | `~/.config/gtk-4.0` | `kit/profiles/gtk-4.0/` |
 | `~/.config/flameshot/flameshot.ini` | `kit/profiles/flameshot/flameshot.ini` |
-| `~/.dwm/xprofile` | `dotfiles/.xprofile` |
+| `~/.config/mimeapps.list` | [kit/profiles/mimeapps.list](kit/profiles/mimeapps.list) |
 
 将壁纸放到 `~/.dwm/pictures/`, 也可以将该目录链接到已有的图片目录. 登录时随机换图, 之后每 10 分钟更换一次. 每个 dwm 进程通过 `DWM_PID` 启动独立的换图任务, dwm 退出后对应任务自动结束.
 
